@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -289,10 +290,16 @@ internal static partial class Checks
         await Drag(editorButton, editorButton);
         await Verify("Editor Copy text button");
         KeyPress(13, false);
-        var confirmation = Native.Frame(await WaitFor("Screenshot copied"));
+        var confirmation = await WaitFor("Screenshot copied");
         Assert(Clipboard.ContainsImage(), "Saving the editor restores image copy");
-        var toastButton = new PointI(confirmation.X + 280, confirmation.Y + 53);
-        await Drag(toastButton, toastButton);
+        // The confirmation shares the notification corner with other apps.
+        // Invoke the visible Copy text control directly so we never click through it.
+        var toast = AutomationElement.FromHandle(confirmation);
+        var copy = toast.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.NameProperty, "Copy text from this screenshot"));
+        if (copy == null || copy.Current.IsOffscreen || !copy.Current.IsEnabled || copy.Current.ProcessId != child.Id)
+            throw new Exception("Screenshot confirmation action missing");
+        ((InvokePattern)copy.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
         await Verify("Screenshot confirmation copies text from saved result");
     }
 
