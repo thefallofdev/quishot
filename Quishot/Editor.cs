@@ -202,7 +202,7 @@ internal sealed class Editor : PanelWindow
         }
     }
 
-    public Editor(BitmapSource image, RectI area, bool privacy = false, bool textOnly = false)
+    public Editor(BitmapSource image, RectI area, bool privacy = false, bool textOnly = false, bool save = true)
         : base("Edit screenshot", Math.Min(Math.Max(680, image.PixelWidth + 34), Math.Min(1120, area.Width * .8)),
             Math.Min(Math.Max(320, image.PixelHeight + 120), Math.Min(820, area.Height * .79)), taskbar: true)
     {
@@ -268,7 +268,8 @@ internal sealed class Editor : PanelWindow
         var left = Row(Surface(tools), Gap(9), colors, Gap(9), new Border { Width = 1, Height = 17, Background = Hairline }, Gap(9), undo, redo);
         var cancel = Button("Cancel", privacy ? "Discard capture" : "Keep original", Close);
         var right = Row(cancel, Gap(9),
-            Button(textOnly ? "Copy text" : "Copy & save", textOnly ? "Copy reviewed text   Enter" : "Copy and save changes   Enter",
+            Button(textOnly ? "Copy text" : save ? "Copy & save" : "Copy",
+                textOnly ? "Copy reviewed text   Enter" : save ? "Copy and save changes   Enter" : "Copy changes   Enter",
                 () => DialogResult = true, 111, true));
         var top = Opposite(left, right);
         top.Margin = new Thickness(0, 0, 0, 14);

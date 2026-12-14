@@ -36,15 +36,6 @@ internal static partial class Checks
             await Task.Delay(200);
             if (WindowFromPoint(center) != fixtureHandle) throw new Exception("Incorrect window order");
         }
-        static async Task ClickButton(nint window, string name)
-        {
-            var button = AutomationElement.FromHandle(window).FindFirst(TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.NameProperty, name));
-            if (button == null || button.Current.ProcessId != child.Id || button.Current.IsOffscreen)
-                throw new Exception("Button missing: " + name);
-            ((InvokePattern)button.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
-            await Task.Delay(150);
-        }
         try
         {
             await Focus();

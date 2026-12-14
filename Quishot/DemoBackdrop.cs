@@ -43,7 +43,7 @@ internal static class DemoBackdrop
         var image = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
         image.Render(visual);
         string path = Path.Combine(Settings.Root, "demo-background.gif");
-        OverlayImage.Save(image, path);
+        OverlayImage.Save(image, path, new PointI(w / 2, h / 2));
         return new ImageOverlay { AnchorPoint = Anchor.TopLeft, Size = new ScreenSize(w, h), SourcePath = path };
     }
 

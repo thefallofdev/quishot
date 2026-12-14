@@ -5,7 +5,7 @@ using static Quishot.UI;
 namespace Quishot;
 
 internal record Choice(string Title, string Icon, string? Section = null, Scope? Scope = null, bool Record = false,
-    Target? Target = null, string? Subtitle = null, Command? Action = null);
+    Target? Target = null, string? Subtitle = null, Command? Action = null, bool Divider = false);
 
 internal sealed class QuickMenu : PanelWindow
 {
@@ -18,6 +18,7 @@ internal sealed class QuickMenu : PanelWindow
     private readonly bool apps;
     private readonly string heading;
     private const int Page = 7;
+    public static readonly Choice SettingsItem = new("Settings", "settings", Divider: true);
     public int Index { get; private set; }
     public Choice? Result { get; private set; }
 
@@ -29,10 +30,11 @@ internal sealed class QuickMenu : PanelWindow
             foreach (Scope scope in Enum.GetValues<Scope>())
                 choices.Add(new Choice(scope.ToString(), scope.ToString(),
                     scope == Scope.Region ? video ? "Record" : "Screenshot" : null, scope, video));
-        choices.Add(new("Capture bar", "settings"));
+        choices.Add(new("Capture bar", "menu", Divider: true));
         if (rememberRegion) choices.Add(new("Repeat last region", "repeat", Action: Command.Repeat));
         choices.Add(new("Export for agent", "export", Action: Command.Export));
         choices.Add(new("Copy text", "text", Action: Command.Text));
+        choices.Add(SettingsItem);
         return choices;
     }
 
@@ -54,7 +56,7 @@ internal sealed class QuickMenu : PanelWindow
 
     public QuickMenu(List<Choice> choices, int initial = 0, bool apps = false, string heading = "Choose an app")
         : base(apps ? "Choose an app" : "Quick capture", apps ? 346 : 218,
-            (apps ? Math.Min(Page, choices.Count) * 49 + 31 : choices.Count * 33 + choices.Count(c => c.Section != null) * 30 + (choices.Count > 2 ? 9 : 0)) + 16, 16)
+            (apps ? Math.Min(Page, choices.Count) * 49 + 31 : choices.Count * 33 + choices.Sum(Spacing)) + 16, 16)
     {
         this.apps = apps;
         this.heading = heading;
@@ -103,6 +105,8 @@ internal sealed class QuickMenu : PanelWindow
         if (IsVisible && Result == null) Close();
     }
 
+    private static int Spacing(Choice choice) => (choice.Section != null ? 30 : 0) + (choice.Divider ? 9 : 0);
+
     public Choice? Pick()
     {
         anchor = Forms.Cursor.Position;
@@ -112,7 +116,7 @@ internal sealed class QuickMenu : PanelWindow
         var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         int w = (int)Math.Round(Width * dpi), h = (int)Math.Round(Height * dpi);
         var rowTop = apps ? 39 + (Index - first) * 49 + 24 :
-            8 + choices.Take(Index + 1).Sum(x => (x.Section != null ? 30 : 0) + (x.Icon == "settings" ? 9 : 0)) + Index * 33 + 16;
+            8 + choices.Take(Index + 1).Sum(Spacing) + Index * 33 + 16;
         var x = Math.Clamp(anchor.X - (int)(w * .54), area.Left - Shadow, Math.Max(area.Left, area.Right - w + Shadow));
         var y = Math.Clamp(anchor.Y - (int)((Shadow + rowTop) * dpi), area.Top - Shadow, Math.Max(area.Top, area.Bottom - h + Shadow));
         Native.SetWindowPos(hwnd, -1, x, y, w, h, 0x10);
@@ -131,7 +135,7 @@ internal sealed class QuickMenu : PanelWindow
         {
             var choice = choices[i];
             if (choice.Section != null) list.Children.Add(Header(choice.Section, i == 0));
-            if (choice.Icon == "settings")
+            if (choice.Divider)
                 list.Children.Add(new Border { Height = 9, Child = Rule() });
             var caption = Label(choice.Title, 13, White, apps);
             caption.MaxWidth = 268;

@@ -16,6 +16,8 @@ internal sealed class Controller : IDisposable
     private QuickMenu? menu;
     private TrayMenu? trayMenu;
     private Capture? last;
+    private bool clipboardOnly;
+    private sealed record Screenshot(Target Target, BitmapSource Image, string? File);
     private Recording? recording;
     private RecordingBar? controls;
     private bool busy, quitting, exporting;
@@ -84,6 +86,7 @@ internal sealed class Controller : IDisposable
     {
         if (busy || recording != null || quitting || menu != null) return;
         if (settings != null) { settings.Activate(); return; }
+        toast?.Close();
         bar.Hide();
         settings = new Preferences(prefs, hotkeys, () => Quit("settings"), () => region = null);
         settings.Closed += (_, _) => { settings = null; TrayLabel(); if (!quitting) Open(); };
@@ -100,11 +103,12 @@ internal sealed class Controller : IDisposable
         catch (Exception e) { Error(e); }
     }
 
-    private void Notice(string text, bool withActions = false, BitmapSource? screenshot = null)
+    private void Notice(string text, bool withActions = false, Screenshot? screenshot = null)
     {
         toast?.Close();
         toast = new Feedback(text, withActions ? CopyBrief : null, withActions ? Folder : null,
-            screenshot == null ? null : () => CopyScreenshotText(screenshot));
+            screenshot == null ? null : () => CopyScreenshotText(screenshot.Image),
+            screenshot == null ? null : () => EditFromPopup(screenshot));
         toast.Closed += (_, _) => toast = null;
         toast.Present(Here, 1, 1);
     }
@@ -125,9 +129,13 @@ internal sealed class Controller : IDisposable
         Notice(error is System.Runtime.InteropServices.ExternalException ? "Windows could not complete the capture or clipboard operation." : error.Message);
     }
 
+    private void NoFile() => Notice(clipboardOnly
+        ? "Clipboard only. Paste the screenshot directly."
+        : "Take a screenshot or record a clip first.");
+
     private async void CopyBrief()
     {
-        if (last == null) { Notice("Take a screenshot or record a clip first."); return; }
+        if (last == null) { NoFile(); return; }
         try
         {
             if (!File.Exists(last.Path)) { Notice("This capture was moved or deleted."); return; }
@@ -139,7 +147,7 @@ internal sealed class Controller : IDisposable
 
     private async void Export()
     {
-        if (last is not { } capture) { Notice("Take a screenshot or record a clip first."); return; }
+        if (last is not { } capture) { NoFile(); return; }
         busy = exporting = true;
         try
         {
@@ -207,6 +215,8 @@ internal sealed class Controller : IDisposable
         try { choice = quick.Pick(); }
         finally { menu = null; }
         if (choice == null) return;
+        // Keep the last capture selected after a visit to Settings.
+        if (choice == QuickMenu.SettingsItem) { Options(); return; }
         if (!active) lastChoice = choice;
         if (active)
         {
@@ -289,7 +299,7 @@ internal sealed class Controller : IDisposable
                 // OCR uses the same review gate, even when invoked by shortcut.
                 if (prefs.Privacy)
                 {
-                    bitmap = Review(target, bitmap, textOnly, out _);
+                    bitmap = Review(target, bitmap, textOnly, out _, privacy: true, save: prefs.SaveScreenshots);
                     if (bitmap == null) return;
                 }
                 if (textOnly) Notice(await ScreenText.CopyAsync(bitmap));
@@ -304,10 +314,10 @@ internal sealed class Controller : IDisposable
         finally { busy = false; if (quitting) Application.Current.Shutdown(); }
     }
 
-    private BitmapSource? Review(Target target, BitmapSource bitmap, bool textOnly, out bool copiedText)
+    private BitmapSource? Review(Target target, BitmapSource bitmap, bool textOnly, out bool copiedText, bool privacy, bool save)
     {
         var area = Forms.Screen.FromRectangle(target.Bounds).WorkingArea;
-        editor = new Editor(bitmap, area, prefs.Privacy, textOnly);
+        editor = new Editor(bitmap, area, privacy, textOnly, save);
         try
         {
             Native.Place(editor, area);
@@ -320,27 +330,61 @@ internal sealed class Controller : IDisposable
 
     private async Task Snapshot(Target target, BitmapSource bitmap)
     {
-        var clip = Clip.Image(bitmap);
-        var file = Capture.NewPath(prefs.Folder, "png");
-        var save = Task.Run(() => File.WriteAllBytes(file, Capture.Png(bitmap)));
-        await save;
-        last = new Capture(file, target.Scope, bitmap.PixelWidth, bitmap.PixelHeight);
-        bar.CanCopy = true;
-        await clip;
-        if (prefs.Edit && !prefs.Privacy)
+        // Never let a file-based action hand off an older capture by mistake.
+        last = null;
+        bar.CanCopy = false;
+        clipboardOnly = !prefs.SaveScreenshots;
+        var copy = Clip.Image(bitmap);
+        string? file = null;
+        if (prefs.SaveScreenshots)
         {
-            var edited = Review(target, bitmap, false, out var copiedText);
-            if (edited != null)
-            {
-                bitmap = edited;
-                var replacement = file + ".tmp";
-                await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(bitmap)));
-                File.Move(replacement, file, true);
-                await Clip.Image(bitmap);
-            }
-            else if (copiedText) return;
+            file = Capture.NewPath(prefs.Folder, "png");
+            await Task.Run(() => File.WriteAllBytes(file, Capture.Png(bitmap)));
+            last = new Capture(file, target.Scope, bitmap.PixelWidth, bitmap.PixelHeight);
+            bar.CanCopy = true;
         }
-        Notice("Screenshot copied", true, bitmap);
+        // A busy clipboard must not prevent an enabled disk save.
+        await copy;
+        var shot = new Screenshot(target, bitmap, file);
+        if (prefs.Edit && !prefs.Privacy) await Edit(shot);
+        else Confirm(shot);
+    }
+
+    private void Confirm(Screenshot shot) => Notice("Screenshot copied", shot.File != null, shot);
+
+    private async void EditFromPopup(Screenshot shot)
+    {
+        if (busy || quitting || recording != null || settings != null) return;
+        busy = true;
+        toast?.Close();
+        bar.Hide();
+        try { await Edit(shot, fromPopup: true); }
+        catch (Exception e) { Error(e); }
+        finally { busy = false; }
+    }
+
+    private async Task Edit(Screenshot shot, bool fromPopup = false)
+    {
+        // The popup owns the actual result (already redacted if applicable).
+        // A subsequent clipboard change must never change what gets edited.
+        var edited = Review(shot.Target, shot.Image, false, out var copiedText, privacy: false, save: shot.File != null);
+        if (edited == null)
+        {
+            if (!copiedText && !fromPopup) Confirm(shot);
+            return;
+        }
+        if (shot.File is { } file)
+        {
+            var replacement = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(edited)));
+                File.Replace(replacement, file, null);
+            }
+            finally { File.Delete(replacement); }
+        }
+        await Clip.Image(edited);
+        Confirm(shot with { Image = edited });
     }
 
     private async Task Record(Target target)
@@ -360,6 +404,7 @@ internal sealed class Controller : IDisposable
             busy = true;
             if (!File.Exists(path) || new FileInfo(path).Length == 0) throw new IOException("Windows did not save any video frames.");
             last = session.Output;
+            clipboardOnly = false;
             bar.CanCopy = true;
             last.SaveBrief();
             await Clip.File(path);

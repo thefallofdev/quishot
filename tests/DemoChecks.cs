@@ -84,8 +84,9 @@ internal static partial class Checks
             int x = frame.PixelWidth / 2 + p.X - center.X;
             int y = frame.PixelHeight / 2 + p.Y - center.Y;
             Assert(frame.PixelWidth == 924 && frame.PixelHeight == 624, "Demo dimensions match");
-            Assert(Pixel(frame, x + 26, y) == 0xffa649 && (Pixel(frame, 4, 4) & 255) > 200,
-                "Click highlight uses the pointer hotspot and leaves the corner clean");
+            Assert(Pixel(frame, x + 8 + 26, y + 11) == 0xffa649 && Pixel(frame, x + 8 - 26, y + 11) == 0xffa649 &&
+                Pixel(frame, x + 8, y + 11 - 26) == 0xffa649 && Pixel(frame, x + 8, y + 11 + 26) == 0xffa649 &&
+                (Pixel(frame, 4, 4) & 255) > 200, "Click ring is centered on the arrow and leaves the corner clean");
             Assert(Pixel(frame, x + 4, y + 8) == 0xffffff && Contrast.Luminance(Pixel(frame, x, y)) < .1,
                 $"Recorded arrow hotspot at {x}, {y}");
         }

@@ -4,8 +4,8 @@ namespace Quishot;
 
 internal sealed class Feedback : PanelWindow
 {
-    public Feedback(string text, Action? copy = null, Action? folder = null, Action? copyText = null)
-        : base(text, copyText != null ? 442 : copy == null ? 372 : 354, 62, 16)
+    public Feedback(string text, Action? copy = null, Action? folder = null, Action? copyText = null, Action? edit = null)
+        : base(text, copyText != null ? (copy == null ? 350 : 460) : copy == null ? 372 : 354, 62, 16)
     {
         ShowActivated = false;
         SourceInitialized += (_, _) => Native.SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, 0x11);
@@ -14,6 +14,7 @@ internal sealed class Feedback : PanelWindow
         label.TextWrapping = TextWrapping.Wrap;
         label.MaxHeight = 40;
         var actions = Row();
+        if (edit != null) actions.Children.Add(IconButton("pen", "Edit screenshot", edit));
         if (copyText != null)
         {
             actions.Children.Add(Button("Copy text", "Copy text from this screenshot", copyText));
@@ -28,10 +29,11 @@ internal sealed class Feedback : PanelWindow
         }
         if (folder != null) actions.Children.Add(IconButton("folder", "Open captures", folder));
         actions.Children.Add(IconButton("close", "Dismiss", Close));
-        var content = Opposite(Row(Icon(copy == null ? "info" : "tick", 19, Accent), Gap(10), label), actions);
+        bool capture = copy != null || copyText != null;
+        var content = Opposite(Row(Icon(capture ? "tick" : "info", 19, Accent), Gap(10), label), actions);
         content.Margin = new Thickness(14, 0, 8, 0);
         Body.Child = content;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(copy == null ? 5 : 4) };
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(capture ? 4 : 5) };
         timer.Tick += (_, _) => { if (!IsMouseOver) Close(); };
         Loaded += (_, _) => timer.Start();
         Closed += (_, _) => timer.Stop();

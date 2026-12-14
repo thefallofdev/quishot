@@ -47,8 +47,10 @@ internal static partial class Checks
         previous.Keys[Command.Brief] = new Shortcut(ModifierKeys.Control | ModifierKeys.Shift, Key.D2);
         previous.Keys[Command.Screen] = new Shortcut(ModifierKeys.None, Key.None);
         previous.Save();
+        var config = Path.Combine(Settings.Root, "settings.json");
+        File.WriteAllText(config, File.ReadAllText(config).Replace("\"SaveScreenshots\":true,", ""));
         var migrated = Settings.Load();
-        Assert(!migrated.Privacy && migrated.RememberRegion && migrated.HighlightWindows && migrated.IncludeVideo &&
+        Assert(migrated.SaveScreenshots && !migrated.Privacy && migrated.RememberRegion && migrated.HighlightWindows && migrated.IncludeVideo &&
             migrated.Keys[Command.Repeat].Key == Key.None && migrated.Keys[Command.Export].Key == Key.None,
             "Existing profiles gain capture defaults without assigning new hotkeys");
         Assert(migrated.Edit && migrated.Folder == previous.Folder && migrated.Keys[Command.Screen].Key == Key.None

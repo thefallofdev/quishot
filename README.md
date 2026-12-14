@@ -32,16 +32,17 @@ If recording components are missing, install the [Microsoft Visual C++ x64 runti
 
 ## Capture
 
-Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. **Esc** cancels. Right-click the **Q** beside the clock for Settings and recent capture actions.
+Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. **Esc** cancels. Open **Settings** at the bottom of that menu or right-click the **Q** beside the clock.
 
 Choose **Region** to drag a selection or **Screen** for the display under the pointer. **Repeat last region** takes a fresh screenshot of the same area until you quit or change displays.
 
 **Window** and **[App](docs/screenshots/app-hover.png)** highlight the window under your pointer. Click to capture it. In **App**, press **Tab** to [choose from a list](docs/screenshots/apps.png), including windows behind other apps. Turn off **Settings → Capture → Highlight windows** to open the App list directly. Window always uses point-and-click selection.
 
-- **Screenshots** copy immediately. Turn on **Edit after capture** to left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. Select a swatch to use a fixed color. **Enter** saves and copies your edits. The original may remain in clipboard history.
+- **Screenshots** copy immediately. Click the **pencil** on the confirmation to edit one screenshot, or enable **Edit after capture** to edit every time. Left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. Press **Enter** to update the clipboard and the same PNG if saved. **Esc** cancels the edit. The original may remain in clipboard history.
+- **Clipboard only** — turn off **Settings → Capture → Save screenshots** to skip PNG files, including edits. Paste the image directly. File paths and agent ZIPs require a saved capture. Recordings and marked frames still save normally.
 - **Privacy mode** opens screenshots and text selections on the Cover tool before anything is saved or copied. Drag to hide sensitive pixels, then press **Enter** to confirm or **Esc** to discard. Redaction is manual. Video and marked frames are separate and receive no redaction.
 - **[Copy text](docs/screenshots/copy-text.png)** runs locally with Windows OCR. Press **Ctrl + Shift + 2** and drag around text to copy it without saving a file. You can also choose Copy text in the quick menu, editor or screenshot confirmation. Check the result before pasting code.
-- **Recordings** highlight the pointer with a ring that adapts to light and dark backgrounds. Turn on **Microphone** for narration. Open the quick menu to mark a moment or stop. Each mark saves a still frame and a timestamp.
+- **Recordings** center a contrasting ring around the visible pointer. The tip shows where you click. Turn on **Microphone** for narration. Open the quick menu to mark a moment or stop. Each mark saves a still frame and a timestamp.
 - **[Demo background](docs/screenshots/demo.png)** frames a Window or App recording on a soft gradient. **Smooth pointer** eases the recorded arrow along your path, including clicks and drags. Fast actions can lead the arrow slightly. Both effects run live and are off by default.
 - **For agent** copies the local path and marked moments. Choose **Export for agent** in the quick menu to save and copy a ZIP of your latest capture, marked frames and a timeline with relative paths. Paste or attach it to share. Turn off **Include video in ZIP** to send just the frames and timeline for a recording with marks.
 
@@ -70,8 +71,8 @@ Files stay in **Pictures → Quishot** by default. Quishot never uploads them. I
 | [![Auto contrast for arrows, boxes and numbered steps](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Demo background, smooth pointer and microphone switches](docs/screenshots/record.png)](docs/screenshots/record.png) | [![Adaptive cursor ring in a recorded frame](docs/screenshots/pointer.png)](docs/screenshots/pointer.png) |
 | **Mark a moment** | **Agent handoff** | **Settings** |
 | [![Recording controls](docs/screenshots/recording.png)](docs/screenshots/recording.png) | [![Copy for an agent](docs/screenshots/handoff.png)](docs/screenshots/handoff.png) | [![General settings and Start with Windows](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
-| **Tray menu** | **Copy text** | **Demo background** |
-| [![Quishot tray menu](docs/screenshots/tray.png)](docs/screenshots/tray.png) | [![Copy text from a screenshot](docs/screenshots/copy-text.png)](docs/screenshots/copy-text.png) | [![Recorded window with a gradient backdrop](docs/screenshots/demo.png)](docs/screenshots/demo.png) |
+| **Tray menu** | **Edit or copy text** | **Demo background** |
+| [![Quishot tray menu](docs/screenshots/tray.png)](docs/screenshots/tray.png) | [![Edit or copy text from the screenshot confirmation](docs/screenshots/copy-text.png)](docs/screenshots/copy-text.png) | [![Recorded window with a gradient backdrop](docs/screenshots/demo.png)](docs/screenshots/demo.png) |
 | **Window highlight** | **Privacy review** | **Capture settings** |
 | [![Hovering a visible window](docs/screenshots/window.png)](docs/screenshots/window.png) | [![Cover before copying](docs/screenshots/privacy.png)](docs/screenshots/privacy.png) | [![Region, privacy, highlighting and export controls](docs/screenshots/settings-capture.png)](docs/screenshots/settings-capture.png) |
 

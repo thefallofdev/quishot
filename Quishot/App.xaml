@@ -20,6 +20,17 @@
         </ControlTemplate></Setter.Value>
       </Setter>
     </Style>
+    <!-- Let WPF show the outline for keyboard navigation only. A mouse
+         selection can leave keyboard focus on the microphone button. -->
+    <Style x:Key="KeyboardFocus" TargetType="Control">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Border CornerRadius="9" BorderThickness="2" BorderBrush="{StaticResource Accent}"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="Button">
       <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
       <Setter Property="FontWeight" Value="Medium"/>
@@ -32,7 +43,7 @@
       <Setter Property="MinHeight" Value="30"/>
       <Setter Property="ToolTipService.InitialShowDelay" Value="500"/>
       <Setter Property="ToolTipService.BetweenShowDelay" Value="400"/>
-      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}"/>
       <Setter Property="Template">
         <Setter.Value><ControlTemplate TargetType="Button">
           <Border Background="Transparent">
@@ -42,13 +53,11 @@
               <Border x:Name="hover" CornerRadius="9" Background="#16FFFFFF" Opacity="0"/>
               <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"
                                 RecognizesAccessKey="True" SnapsToDevicePixels="True"/>
-              <Border x:Name="focus" CornerRadius="9" BorderThickness="2" BorderBrush="{StaticResource Accent}" Opacity="0"/>
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hover" Property="Opacity" Value="1"/></Trigger>
             <Trigger Property="IsPressed" Value="True"><Setter TargetName="hover" Property="Opacity" Value="1"/><Setter TargetName="hover" Property="Background" Value="#22000000"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="focus" Property="Opacity" Value="1"/></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value>

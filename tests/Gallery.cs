@@ -43,7 +43,9 @@ internal static partial class Checks
     private static void SaveShot(string name, BitmapSource shot)
     {
         var data = Capture.Png(shot);
-        File.WriteAllBytes(Path.Combine(Screens, name + ".png"), data);
+        var path = Path.Combine(Screens, name + ".png");
+        if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(data))
+            File.WriteAllBytes(path, data);
         Console.WriteLine($"{name} {shot.PixelWidth} × {shot.PixelHeight} ({data.Length} bytes)");
     }
 
@@ -78,7 +80,7 @@ internal static partial class Checks
         var choices = QuickMenu.Actions(false);
         var quick = new QuickMenu(choices, choices.FindIndex(choice => choice.Icon == "text"));
         await ShowPanel(quick);
-        SaveShot("quick-menu", Scene(957, (quick, 0, 0)));
+        SaveShot("quick-menu", Scene(1010, (quick, 0, 0)));
         quick.Close();
 
         var apps = new QuickMenu(new List<Choice> {
@@ -144,7 +146,7 @@ internal static partial class Checks
         await ShowPanel(feedback);
         SaveShot("handoff", Scene(568, (feedback, 0, 0)));
         feedback.Close();
-        var screenshot = new Feedback("Screenshot copied", () => { }, () => { }, () => { });
+        var screenshot = new Feedback("Screenshot copied", () => { }, () => { }, () => { }, () => { });
         await ShowPanel(screenshot);
         SaveShot("copy-text", Scene(666, (screenshot, 0, 0)));
         screenshot.Close();
@@ -157,7 +159,7 @@ internal static partial class Checks
 
     private static async Task DemoScene()
     {
-        var window = Fixture();
+        var window = Fixture(layered: true);
         var landscape = (FrameworkElement)window.Content;
         window.Content = null;
         landscape.Width = 800;
@@ -165,6 +167,8 @@ internal static partial class Checks
         window.Content = new Viewbox { Child = landscape };
         var area = Forms.Screen.PrimaryScreen!.Bounds;
         var hwnd = new WindowInteropHelper(window).Handle;
+        window.MinWidth = 2304;
+        window.MinHeight = 1440;
         Native.SetWindowPos(hwnd, -1, area.Left, area.Top, 2304, 1440, 0x10);
         await Task.Delay(300);
         var rect = Native.Frame(hwnd);
@@ -179,7 +183,9 @@ internal static partial class Checks
             await demo.MarkAsync();
             demo.Stop();
             await demo.Finished.WaitAsync(TimeSpan.FromSeconds(8));
-            SaveShot("demo", Capture.LoadImage(demo.Output.Marks![0].Path));
+            var image = Capture.LoadImage(demo.Output.Marks![0].Path);
+            Assert(Pixel(image, 2350, 1480) != 0, "Complete demo window rendered");
+            SaveShot("demo", image);
         }
         finally
         {
@@ -197,6 +203,7 @@ internal static partial class Checks
         var backdrop = new Window
         {
             Title = "Quishot wallpaper",
+            AllowsTransparency = true,
             WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize,
             ShowInTaskbar = false,
@@ -210,6 +217,10 @@ internal static partial class Checks
         backdrop.Show();
         await Task.Delay(300);
         var hwnd = new WindowInteropHelper(backdrop).Handle;
+        // Preserve the 16:10 recording surface on smaller desktops. WPF
+        // otherwise caps the window at the current display's track size.
+        backdrop.MinWidth = 2304;
+        backdrop.MinHeight = 1440;
         Native.SetWindowPos(hwnd, -1, area.Left, area.Top, 2304, 1440, 0x10);
         await Task.Delay(160);
         var rect = Native.Frame(hwnd);
@@ -234,9 +245,11 @@ internal static partial class Checks
             await video.Finished.WaitAsync(TimeSpan.FromSeconds(8));
             controls.Close();
             // Keep a true, unscaled frame from the encoder as a separate example.
+            Assert(Pixel(mark, 2250, 1390) != 0, "Complete pointer example rendered");
             SaveShot("pointer", mark);
             File.Delete(file);
             File.Delete(video.Output.Marks[0].Path);
+            backdrop.MinWidth = backdrop.MinHeight = 0;
             wallpaper.Source = Scene(960);
             Native.SetWindowPos(hwnd, -1, area.Left + 100, area.Top + 52, 1440, 900, 0x10);
             await Task.Delay(250);

@@ -25,6 +25,7 @@ dotnet run --project tests -c Release -p:Platform=x64 -- --package-demo
 dotnet run --project tests -c Release -p:Platform=x64 -- --workflows
 dotnet run --project tests -c Release -p:Platform=x64 -- --region-lifetime
 dotnet run --project tests -c Release -p:Platform=x64 -- --app-picker
+dotnet run --project tests -c Release -p:Platform=x64 -- --popup
 ```
 
 - The `--ocr` and `--package` checks use the English Windows OCR language pack and compare actual recognized text. The app uses your Windows language preferences and falls back to an installed recognizer.
@@ -32,8 +33,9 @@ dotnet run --project tests -c Release -p:Platform=x64 -- --app-picker
 - `--workflows` exercises review and cancel, OCR after redaction, repeat capture, screenshot ZIPs, optional shortcuts and overlapping windows. `--package` also verifies the contents of full and frames-only ZIPs.
 - `--region-lifetime` captures a 1216 × 687 test pattern with editing off. It checks the saved and copied pixels, automatic dismissal, Windows tray registration, repeated hotkeys and reopening the original capture bar. Use a primary work area of at least 1320 × 780.
 - `--app-picker` checks hover selection, Tab access to a covered window, recording, the disabled setting and a clean exit through Settings.
+- `--popup` checks the Settings row, microphone selector focus, one-off edits, cancellation, and clipboard-only screenshots with automatic editing and privacy review.
 - The optional `--mic` check records about three seconds from the default microphone, checks the AAC stream, reports its peak and deletes the clip. A zero peak means no detected signal.
-- The separate `--gallery` command refreshes the README screenshots using the WPF controls, sample app names, a demo wallpaper and a real recording frame. Use a 2560 × 1440 primary display and inspect every image before committing.
+- The separate `--gallery` command refreshes the README screenshots using the WPF controls, sample app names, a demo wallpaper and real recording frames. Use a 1920 × 1080 or larger primary display and inspect every image before committing.
 - Settings live in `%LOCALAPPDATA%\Quishot`. Set `QUISHOT_HOME` for an isolated configuration. The `--tray` launch flag keeps the capture bar hidden. The optional startup entry is scoped to the signed-in Windows account.
 - Quit from the tray before upgrading or uninstalling. Uninstalling removes the shortcuts and startup entry and keeps the user's captures and preferences.
 

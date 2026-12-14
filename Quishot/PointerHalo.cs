@@ -7,6 +7,10 @@ namespace Quishot;
 // its own decoder and graphics context, even while positioned off screen.
 internal sealed class PointerHalo
 {
+    // The drawn arrow is 15.8 by 21.3 px from tip to opposite corner.
+    private static readonly PointI ArrowCenter = new(8, 11);
+    private nint lastCursor;
+    private PointI cursorCenter;
     private const int Lightest = 4;
     private static readonly string[] Colors = ["#1A1038", "#503D78", "#8C74C7", "#C7B2FF", "#F5EEFF", "#FFA649", "#B8A0FF"];
     private static readonly PointI[] Samples = Enumerable.Range(0, 16)
@@ -42,7 +46,9 @@ internal sealed class PointerHalo
             foreach (var pen in new[] { outer, inner, rim }) g.DrawEllipse(pen, 6, 6, 52, 52);
             if (smoothPointer)
             {
-                // The arrow tip and the ring center share the same hotspot.
+                // Move only the artwork within the layer. The offset below
+                // compensates so the tip still points at the sampled target.
+                g.TranslateTransform(-ArrowCenter.X, -ArrowCenter.Y);
                 Drawing.PointF[] arrow = [new(32, 32), new(32.7f, 51), new(37.7f, 46.6f),
                     new(40.7f, 53.3f), new(44.2f, 51.6f), new(41.1f, 45), new(47.8f, 44.6f)];
                 using var border = new Drawing.Pen(Drawing.Color.FromArgb(23, 16, 39), 2.6f)
@@ -54,7 +60,7 @@ internal sealed class PointerHalo
             bitmap.Save(data, Drawing.Imaging.ImageFormat.Png);
             data.Position = 0;
             var source = BitmapFrame.Create(data, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-            OverlayImage.Save(source, path);
+            OverlayImage.Save(source, path, PointI.Empty);
             paths[i] = path;
         }
         Layer = new ImageOverlay
@@ -107,8 +113,60 @@ internal sealed class PointerHalo
         }
     }
 
-    public void Move(Recorder recorder, PointI offset, int button)
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CursorInfo { public int Size, Flags; public nint Handle; public PointI Position; }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorInfo(ref CursorInfo info);
+
+    // Native cursors have transparent padding and different hotspots. Measure
+    // the visible shape only when Windows switches cursors, never per frame.
+    public PointI NativeCenter()
     {
+        var info = new CursorInfo { Size = Marshal.SizeOf<CursorInfo>() };
+        if (!GetCursorInfo(ref info) || info.Handle == 0 || info.Flags != 1) return PointI.Empty;
+        if (info.Handle == lastCursor) return cursorCenter;
+        lastCursor = info.Handle;
+        cursorCenter = PointI.Empty;
+        try
+        {
+            using var cursor = new Forms.Cursor(info.Handle);
+            var size = cursor.Size;
+            var tip = cursor.HotSpot;
+            using var pixels = new Drawing.Bitmap(size.Width, size.Height);
+            using (var brush = Drawing.Graphics.FromImage(pixels))
+            {
+                // A dark gray reveals black, white and inverted cursors.
+                brush.Clear(Drawing.Color.FromArgb(64, 64, 64));
+                cursor.Draw(brush, new RectI(PointI.Empty, size));
+            }
+            int left = size.Width, top = size.Height, right = -1, bottom = -1;
+            for (int y = 0; y < size.Height; y++)
+            for (int x = 0; x < size.Width; x++)
+            {
+                var pixel = pixels.GetPixel(x, y);
+                if (Math.Abs(pixel.R - 64) <= 40 && Math.Abs(pixel.G - 64) <= 40 && Math.Abs(pixel.B - 64) <= 40) continue;
+                left = Math.Min(left, x);
+                top = Math.Min(top, y);
+                right = Math.Max(right, x);
+                bottom = Math.Max(bottom, y);
+            }
+            if (right >= left) cursorCenter = new PointI((left + right + 1) / 2 - tip.X, (top + bottom + 1) / 2 - tip.Y);
+        }
+        // A transient app cursor can disappear between GetCursorInfo and Draw.
+        catch (Exception e) when (e is ArgumentException or System.ComponentModel.Win32Exception or ExternalException) { }
+        return cursorCenter;
+    }
+
+    public void MoveSmoothed(Recorder recorder, PointI? tip, int button)
+    {
+        var center = tip is PointI p ? new PointI(p.X + ArrowCenter.X, p.Y + ArrowCenter.Y) : (PointI?)null;
+        Move(recorder, center, button);
+    }
+
+    public void Move(Recorder recorder, PointI? center, int button)
+    {
+        var offset = center is PointI p ? new PointI(p.X - 32, p.Y - 32) : new PointI(-80, -80);
         lock (updateLock)
         {
             if (offset.X < -32) clickUntil = 0;

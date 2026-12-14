@@ -4,13 +4,14 @@ internal static class OverlayImage
 {
     // The GIF reader emits a single frame and waits. The still-image reader
     // repeatedly allocates and copies textures even when no pixels change.
-    internal static void Save(BitmapSource source, string path)
+    internal static void Save(BitmapSource source, string path, PointI clearPixel)
     {
         var indexed = new FormatConvertedBitmap(source, PixelFormats.Indexed8, new BitmapPalette(source, 255), 50);
         var encoder = new GifBitmapEncoder();
-        // Both designs leave a clear area just above the center.
+        // The arrow fills the middle of its layer, but the backdrop clears
+        // its middle. Each caller supplies a known transparent pixel.
         byte[] transparent = new byte[1];
-        indexed.CopyPixels(new Int32Rect(source.PixelWidth / 2, source.PixelHeight / 2 - 4, 1, 1), transparent, 1, 0);
+        indexed.CopyPixels(new Int32Rect(clearPixel.X, clearPixel.Y, 1, 1), transparent, 1, 0);
         encoder.Frames.Add(BitmapFrame.Create(indexed));
         using var gif = new MemoryStream();
         encoder.Save(gif);

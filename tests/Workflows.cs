@@ -102,7 +102,7 @@ internal static partial class Checks
         Assert(bitmap.PixelWidth == 410 && bitmap.PixelHeight == 140 && Pixel(bitmap,205,70) == 0 &&
             CountChanges(bitmap, Clipboard.GetImage()!,0,410) == 0, "First left drag redacts the file and clipboard even with Edit off");
         Focus();
-        await Quick(-2);
+        await Quick(-3);
         await WaitFor("Agent ZIP copied");
         ValidateZip(Clipboard.GetFileDropList()[0]!, png);
         fixture.Content = null;

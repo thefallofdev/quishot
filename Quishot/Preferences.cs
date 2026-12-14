@@ -171,6 +171,8 @@ internal sealed class Preferences : PanelWindow
             prefs.SmoothPointer, value => prefs.SmoothPointer = value);
         var capture = pages[1];
         capture.Children.Add(Section("Screenshots"));
+        AddToggle(capture, "Save screenshots", "Turn off to copy only. Recordings still save to disk.",
+            prefs.SaveScreenshots, value => prefs.SaveScreenshots = value);
         AddToggle(capture, "Remember last region", "Repeat a region screenshot until you quit Quishot.",
             prefs.RememberRegion, value =>
             {
@@ -225,7 +227,7 @@ internal sealed class Preferences : PanelWindow
             HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-5, 0, 0, 0)
         };
         var note = Label(detail, 12, Muted);
-        note.Margin = new Thickness(41, 0, 0, 13);
+        note.Margin = new Thickness(41, 0, 0, panel == pages[1] ? 7 : 13);
         note.TextWrapping = TextWrapping.Wrap;
         panel.Children.Add(toggle);
         panel.Children.Add(note);
@@ -235,8 +237,8 @@ internal sealed class Preferences : PanelWindow
     private static TextBlock Section(string text)
     {
         var label = Label(text, 12, Muted, true);
-        label.Height = 35;
-        label.Padding = new Thickness(0, 10, 0, 0);
+        label.Height = 28;
+        label.Padding = new Thickness(0, 7, 0, 0);
         return label;
     }
 

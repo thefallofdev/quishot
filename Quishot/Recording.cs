@@ -114,7 +114,7 @@ internal sealed class Recording : IDisposable
             {
                 IsMousePointerEnabled = !smoothPointer,
                 // The built-in click painter has no pointer coordinates when
-                // cursor capture is off. Use the same hotspot as our ring.
+                // cursor capture is off. Color the centered ring instead.
                 IsMouseClicksDetected = false
             },
             OverlayOptions = new OverLayOptions { Overlays = layers }
@@ -141,7 +141,7 @@ internal sealed class Recording : IDisposable
                 PointI? tip;
                 int button;
                 lock (motion) tip = motion.Frame(Elapsed.TotalSeconds, 1d / FramesPerSecond, out button);
-                halo.Move(recorder, tip is PointI p ? new PointI(p.X - 32, p.Y - 32) : new PointI(-80, -80), button);
+                halo.MoveSmoothed(recorder, tip, button);
             }
             Interlocked.Exchange(ref afterFrame, null)?.Invoke();
         };
@@ -216,7 +216,7 @@ internal sealed class Recording : IDisposable
             Stop();
             return;
         }
-        var offset = new PointI(-80, -80);
+        PointI? center = null;
         if (frame.Contains(point))
         {
             double scale = Math.Min((double)(Output.Width - 2 * padding) / frame.Width, (double)(Output.Height - 2 * padding) / frame.Height);
@@ -227,14 +227,16 @@ internal sealed class Recording : IDisposable
                 lock (motion) motion.Sample(pixel, Elapsed.TotalSeconds, button);
                 return;
             }
-            offset = new PointI(pixel.X - 32, pixel.Y - 32);
+            // An injected point has no associated Windows cursor.
+            var offset = pointer == null ? halo.NativeCenter() : PointI.Empty;
+            center = new PointI(pixel.X + (int)Math.Round(offset.X * scale), pixel.Y + (int)Math.Round(offset.Y * scale));
         }
         else if (motion != null)
         {
             lock (motion) motion.Reset();
             return;
         }
-        halo.Move(recorder, offset, button);
+        halo.Move(recorder, center, button);
     }
 
     public void Dispose()

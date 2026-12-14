@@ -27,6 +27,7 @@ internal sealed class Settings
     public bool DemoBackground { get; set; }
     public bool SmoothPointer { get; set; }
     public bool RememberRegion { get; set; } = true;
+    public bool SaveScreenshots { get; set; } = true;
     public bool Privacy { get; set; }
     public bool HighlightWindows { get; set; } = true;
     public bool IncludeVideo { get; set; } = true;

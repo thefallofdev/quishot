@@ -43,12 +43,13 @@ internal static partial class Checks
         Console.WriteLine("OK  " + reason);
     }
 
-    private static Window Fixture()
+    private static Window Fixture(bool layered = false)
     {
         var area = Forms.Screen.FromPoint(Forms.Cursor.Position).WorkingArea;
         var window = new Window
         {
             Title = "Quishot capture test",
+            AllowsTransparency = layered,
             WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize,
             Width = 800,
@@ -170,7 +171,7 @@ internal static partial class Checks
             foreach (var toggle in Descendants(settings).OfType<Switch>().Where(t => t.IsVisible).ToList())
                 toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var saved = Settings.Load();
-            Assert(forgotten && !saved.RememberRegion && saved.Privacy && !saved.HighlightWindows && !saved.IncludeVideo,
+            Assert(forgotten && !saved.RememberRegion && saved.Privacy && !saved.HighlightWindows && !saved.IncludeVideo && !saved.SaveScreenshots,
                 "Capture settings persist and disabling region memory clears the selection");
             Assert(!QuickMenu.Actions(false, saved.RememberRegion).Any(c => c.Action == Command.Repeat), "Repeat leaves quick menu when disabled");
             settings.SelectTab(2);
@@ -187,9 +188,12 @@ internal static partial class Checks
         quick.Wheel(-120);
         Assert(quick.Index == 2, "Wheel moves selection to App");
         quick.Wheel(360);
-        Assert(quick.Index == QuickMenu.Actions(false).Count - 1 && QuickMenu.Actions(false)[quick.Index].Title == "Copy text", "Wheel wraps to Copy text");
+        Assert(quick.Index == QuickMenu.Actions(false).Count - 1 && QuickMenu.Actions(false)[quick.Index] == QuickMenu.SettingsItem,
+            "Wheel wraps to the separate Settings row");
+        quick.Wheel(120);
+        Assert(QuickMenu.Actions(false)[quick.Index].Title == "Copy text", "Copy text remains above Settings");
         quick.Close();
-        var toast = new Feedback("Screenshot copied", () => { }, () => { }, () => { });
+        var toast = new Feedback("Screenshot copied", () => { }, () => { }, () => { }, () => { });
         toast.Present(screen);
         await Proof(toast, "feedback");
         toast.Close();
@@ -240,6 +244,7 @@ internal static partial class Checks
         if (args.Contains("--workflows")) { await Package(workflows: true); return; }
         if (args.Contains("--region-lifetime")) { await Package(regionLifetime: true); return; }
         if (args.Contains("--app-picker")) { await Package(appPicker: true); return; }
+        if (args.Contains("--popup")) { await Package(popup: true); return; }
         if (args.Contains("--sources")) { await Sources(); return; }
         var window = Fixture();
         await Task.Delay(450);
