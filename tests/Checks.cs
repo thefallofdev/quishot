@@ -164,8 +164,11 @@ internal static partial class Checks
     {
         if (args.Contains("--gallery")) { await Gallery(); return; }
         if (args.Contains("--ocr")) { await OcrChecks(); return; }
+        if (args.Contains("--contrast")) { await ContrastChecks(); return; }
+        if (args.Contains("--demo")) { await DemoChecks(); return; }
         if (args.Contains("--ui")) { await UIProof(); return; }
         if (args.Contains("--package")) { await Package(); return; }
+        if (args.Contains("--package-demo")) { await Package(demoOnly: true); return; }
         if (args.Contains("--sources")) { await Sources(); return; }
         var window = Fixture();
         await Task.Delay(450);

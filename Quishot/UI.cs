@@ -51,12 +51,12 @@ internal static class UI
         BorderThickness = new Thickness(1)
     };
 
-    public static Button Button(object content, string title, Action click, double width = double.NaN, bool primary = false)
+    public static Button Button(object content, string title, Action? click, double width = double.NaN, bool primary = false)
     {
         var button = new Button { Content = content, Width = width, ToolTip = title, RenderTransformOrigin = new Point(.5, .5) };
         AutomationProperties.SetName(button, title);
         if (primary) button.SetResourceReference(FrameworkElement.StyleProperty, "Primary");
-        button.Click += (_, _) => click();
+        if (click != null) button.Click += (_, _) => click();
         var scale = new ScaleTransform();
         button.RenderTransform = scale;
         button.PreviewMouseLeftButtonDown += (_, _) => Press(.97);

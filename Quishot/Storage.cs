@@ -24,6 +24,8 @@ internal sealed class Settings
     private static string Config => Path.Combine(Root, "settings.json");
     public bool Edit { get; set; }
     public bool Voice { get; set; }
+    public bool DemoBackground { get; set; }
+    public bool SmoothPointer { get; set; }
     public string? Mic { get; set; }
     public Scope RecordScope { get; set; }
     public string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Quishot");

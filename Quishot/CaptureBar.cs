@@ -7,7 +7,8 @@ internal sealed class CaptureBar : PanelWindow
     private readonly Settings prefs;
     private readonly Button shot, movie, action, brief;
     private readonly Button[] choices = new Button[4];
-    private readonly Switch edit, mic;
+    private readonly Switch edit, mic, backdrop;
+    private readonly StackPanel demoOptions;
     private bool recording;
     private Scope photoScope;
     private Scope Current => recording ? prefs.RecordScope : photoScope;
@@ -42,6 +43,12 @@ internal sealed class CaptureBar : PanelWindow
         mic = new Switch("Microphone", prefs.Voice, value => { prefs.Voice = value; prefs.Save(); });
         edit.ToolTip = "Copy immediately, then open the editor";
         mic.ToolTip = "Use the microphone selected in Settings";
+        backdrop = new Switch("Demo background", prefs.DemoBackground, value => { prefs.DemoBackground = value; prefs.Save(); });
+        ToolTipService.SetShowOnDisabled(backdrop, true);
+        var smoothing = new Switch("Smooth pointer", prefs.SmoothPointer, value => { prefs.SmoothPointer = value; prefs.Save(); });
+        smoothing.ToolTip = "Record a smooth arrow that snaps to clicks and drags";
+        demoOptions = Row(backdrop, Gap(12), smoothing);
+        demoOptions.Margin = new Thickness(-4, 8, 0, 0);
         var switches = new Grid { Children = { edit, mic }, Margin = new Thickness(-4, 0, 0, 0) };
         action = Button("Capture", "Capture", () => Requested?.Invoke(Current, recording), 123, true);
         action.IsDefault = true;
@@ -49,7 +56,7 @@ internal sealed class CaptureBar : PanelWindow
         Body.Child = new StackPanel
         {
             Margin = new Thickness(14),
-            Children ={top,scopes,Rule(),
+            Children ={top,scopes,Rule(),demoOptions,
             new Border { Padding=new Thickness(0,10,0,0),Child=bottom } }
         };
         PreviewKeyDown += (_, e) =>
@@ -89,6 +96,9 @@ internal sealed class CaptureBar : PanelWindow
                 recording ? $"Record {(Scope)i}" : $"{(Scope)i}   {prefs.Keys[Enum.Parse<Command>(((Scope)i).ToString())]}";
         }
         action.ToolTip = recording ? $"Start or stop   {prefs.Keys[Command.Record]}" : $"Capture {Current.ToString().ToLowerInvariant()}   Enter";
+        backdrop.IsEnabled = Current is Scope.Window or Scope.App;
+        backdrop.Opacity = backdrop.IsEnabled ? 1 : .46;
+        backdrop.ToolTip = backdrop.IsEnabled ? "Frame this window on a soft gradient" : "Choose Window or App to add a background";
         brief.ToolTip = $"Copy details for an agent   {prefs.Keys[Command.Brief]}";
     }
 
@@ -102,6 +112,8 @@ internal sealed class CaptureBar : PanelWindow
     internal void Mode(bool video)
     {
         recording = video;
+        demoOptions.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
+        Height = 220 + Shadow * 2 + (video ? 38 : 0);
         shot.Foreground = video ? Muted : White;
         movie.Foreground = video ? White : Muted;
         shot.Background = video ? Brushes.Transparent : Active;

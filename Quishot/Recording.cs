@@ -9,12 +9,14 @@ internal sealed class Recording : IDisposable
 {
     private readonly Recorder recorder;
     private readonly Target target;
-    private readonly ImageOverlay halo;
+    private readonly Func<PointI>? pointer;
+    private readonly PointerHalo halo;
+    private readonly PointerMotion? motion;
+    private readonly int padding;
     private readonly Stopwatch watch = new();
     private readonly TaskCompletionSource finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DispatcherTimer tracker = new() { Interval = TimeSpan.FromMilliseconds(16) };
-    private PointI? lastOffset;
     private Action? afterFrame;
     private bool stopping, marking;
     public Capture Output { get; }
@@ -49,15 +51,26 @@ internal sealed class Recording : IDisposable
         return sources;
     }
 
-    public Recording(Target target, string path, bool voice, string? microphone)
+    public Recording(Target target, string path, bool voice, string? microphone, Func<PointI>? pointer = null,
+        bool demoBackground = false, bool smoothPointer = false)
     {
         this.target = target;
+        this.pointer = pointer;
         if (target.Bounds.Width < 32 || target.Bounds.Height < 32)
             throw new InvalidOperationException("Choose a larger area for video.");
-        var sources = Sources(target, true);
+        var sources = Sources(target, !smoothPointer);
         var size = Recorder.GetOutputDimensionsForRecordingSources(sources).CombinedOutputSize;
         var w = (int)size.Width & ~1;
         var h = (int)size.Height & ~1;
+        List<RecordingOverlayBase> layers = [];
+        if (demoBackground && target.Handle != 0 && target.Scope is Scope.Window or Scope.App)
+        {
+            padding = Math.Clamp(Math.Min(w, h) / 8, 16, 128) & ~1;
+            layers.Add(DemoBackdrop.Frame(sources, w, h, padding));
+            w += padding * 2;
+            h += padding * 2;
+        }
+        if (smoothPointer) motion = new PointerMotion();
         Output = new Capture(path, target.Scope, w, h, []);
         var audio = new AudioOptions { IsAudioEnabled = voice, AudioSources = [] };
         if (voice)
@@ -68,17 +81,19 @@ internal sealed class Recording : IDisposable
             audio.Bitrate = AudioBitrate.bitrate_128kbps;
             audio.Channels = AudioChannels.Stereo;
         }
-        halo = new ImageOverlay
-        {
-            AnchorPoint = Anchor.TopLeft,
-            Offset = new ScreenSize(-80, -80),
-            Size = new ScreenSize(64, 64),
-            SourcePath = HaloImage()
-        };
+        halo = new PointerHalo(w, h, smoothPointer);
+        layers.AddRange(halo.Layers);
+        var previewScale = Math.Min(.5, 768d / Math.Max(w, h));
         recorder = Recorder.CreateRecorder(new RecorderOptions
         {
             SourceOptions = new SourceOptions { RecordingSources = sources },
-            OutputOptions = new OutputOptions { RecorderMode = RecorderMode.Video, OutputFrameSize = new ScreenSize(w, h) },
+            OutputOptions = new OutputOptions
+            {
+                RecorderMode = RecorderMode.Video,
+                OutputFrameSize = new ScreenSize(w, h),
+                IsVideoFramePreviewEnabled = true,
+                VideoFramePreviewSize = new ScreenSize(Math.Max(1, Math.Round(w * previewScale)), Math.Max(1, Math.Round(h * previewScale)))
+            },
             AudioOptions = audio,
             VideoEncoderOptions = new VideoEncoderOptions
             {
@@ -92,14 +107,12 @@ internal sealed class Recording : IDisposable
             SnapshotOptions = new SnapshotOptions { SnapshotFormat = ImageFormat.PNG },
             MouseOptions = new MouseOptions
             {
-                IsMousePointerEnabled = true,
-                IsMouseClicksDetected = true,
-                MouseClickDetectionRadius = 24,
-                MouseClickDetectionDuration = 360,
-                MouseLeftClickDetectionColor = "#FFA649",
-                MouseRightClickDetectionColor = "#B8A0FF"
+                IsMousePointerEnabled = !smoothPointer,
+                // The built-in click painter has no pointer coordinates when
+                // cursor capture is off. Use the same hotspot as our ring.
+                IsMouseClicksDetected = false
             },
-            OverlayOptions = new OverLayOptions { Overlays = [halo] }
+            OverlayOptions = new OverLayOptions { Overlays = layers }
         });
         recorder.OnStatusChanged += (_, e) =>
         {
@@ -115,9 +128,13 @@ internal sealed class Recording : IDisposable
         // TakeSnapshot draws the overlays again with the encoder's graphics
         // context. Run it between frames so the two draws can't race and
         // stretch the cursor highlight across the entire marked image.
-        recorder.OnFrameRecorded += (_, _) => Interlocked.Exchange(ref afterFrame, null)?.Invoke();
+        recorder.OnFrameRecorded += (_, frame) =>
+        {
+            halo.Sample(recorder, frame.BitmapData);
+            Interlocked.Exchange(ref afterFrame, null)?.Invoke();
+        };
         if (voice) recorder.OnAudioPacketRecorded += (_, e) => Peak = e.AudioData?.Gain ?? 0;
-        tracker.Tick += (_, _) => Follow(Forms.Cursor.Position);
+        tracker.Tick += (_, _) => Follow();
     }
 
     public async Task Start()
@@ -135,7 +152,8 @@ internal sealed class Recording : IDisposable
         }
         await ready.Task.WaitAsync(TimeSpan.FromSeconds(10));
         if (target.Handle != 0) Native.RedrawWindow(target.Handle, 0, 0, 0x81);
-        Follow(Forms.Cursor.Position);
+        if (pointer == null) Native.MouseButtonDown();
+        Follow();
         tracker.Start();
     }
 
@@ -175,26 +193,11 @@ internal sealed class Recording : IDisposable
         }
     }
 
-    private static string HaloImage()
-    {
-        Directory.CreateDirectory(Settings.Root);
-        var path = Path.Combine(Settings.Root, "pointer.png");
-        using var image = new Drawing.Bitmap(64, 64);
-        using var g = Drawing.Graphics.FromImage(image);
-        g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
-        using var shade = new Drawing.Pen(Drawing.Color.FromArgb(162, 32, 21, 68), 6);
-        using var rim = new Drawing.Pen(Drawing.Color.FromArgb(255, 192, 167, 255), 3);
-        using var tint = new Drawing.SolidBrush(Drawing.Color.FromArgb(31, 167, 139, 255));
-        g.FillEllipse(tint, 6, 6, 52, 52);
-        g.DrawEllipse(shade, 6, 6, 52, 52);
-        g.DrawEllipse(rim, 6, 6, 52, 52);
-        image.Save(path, Drawing.Imaging.ImageFormat.Png);
-        return path;
-    }
-
-    private void Follow(PointI point)
+    private void Follow()
     {
         if (stopping || Finished.IsCompleted) return;
+        var point = pointer?.Invoke() ?? Forms.Cursor.Position;
+        int button = pointer == null ? Native.MouseButtonDown() : 0;
         var frame = target.Current;
         if (target.Handle != 0 && (!Native.IsWindowVisible(target.Handle) || Native.IsIconic(target.Handle)))
         {
@@ -204,14 +207,14 @@ internal sealed class Recording : IDisposable
         var offset = new PointI(-80, -80);
         if (frame.Contains(point))
         {
-            double scale = Math.Min((double)Output.Width / frame.Width, (double)Output.Height / frame.Height);
-            offset = new PointI((int)((point.X - frame.Left - frame.Width / 2d) * scale + Output.Width / 2d) - 32,
-                                (int)((point.Y - frame.Top - frame.Height / 2d) * scale + Output.Height / 2d) - 32);
+            double scale = Math.Min((double)(Output.Width - 2 * padding) / frame.Width, (double)(Output.Height - 2 * padding) / frame.Height);
+            var pixel = new PointI((int)((point.X - frame.Left - frame.Width / 2d) * scale + Output.Width / 2d),
+                                   (int)((point.Y - frame.Top - frame.Height / 2d) * scale + Output.Height / 2d));
+            if (motion != null) pixel = motion.Follow(pixel, Elapsed.TotalSeconds, button != 0);
+            offset = new PointI(pixel.X - 32, pixel.Y - 32);
         }
-        if (lastOffset == offset) return;
-        lastOffset = offset;
-        halo.Offset = new ScreenSize(offset.X, offset.Y);
-        recorder.GetDynamicOptionsBuilder().SetUpdatedOverlay(halo).Apply();
+        else motion?.Reset();
+        halo.Move(recorder, offset, button);
     }
 
     public void Dispose()

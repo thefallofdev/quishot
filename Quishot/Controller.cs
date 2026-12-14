@@ -259,7 +259,8 @@ internal sealed class Controller : IDisposable
     private async Task Record(Target target)
     {
         var path = Capture.NewPath(prefs.Folder, "mp4");
-        using var session = new Recording(target, path, prefs.Voice, prefs.Mic);
+        using var session = new Recording(target, path, prefs.Voice, prefs.Mic,
+            demoBackground: prefs.DemoBackground, smoothPointer: prefs.SmoothPointer);
         recording = session;
         TrayLabel();
         try

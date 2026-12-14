@@ -18,45 +18,13 @@ internal static partial class Checks
     private const int Width = 2880, Height = 1800;
     private static readonly string Screens = Path.GetFullPath("docs/screenshots");
 
-    // A private demo desktop. Everything above it is drawn by Quishot itself.
-    private static void Wallpaper(DrawingContext dc)
-    {
-        static LinearGradientBrush Gradient(double angle, params string[] stops)
-        {
-            var fill = new LinearGradientBrush
-            {
-                StartPoint = new Point(.5 - Math.Cos(angle) / 2, .5 - Math.Sin(angle) / 2),
-                EndPoint = new Point(.5 + Math.Cos(angle) / 2, .5 + Math.Sin(angle) / 2)
-            };
-            for (int i = 0; i < stops.Length; i++)
-                fill.GradientStops.Add(new GradientStop(UI.Color(stops[i]).Color, i / (double)(stops.Length - 1)));
-            return fill;
-        }
-        dc.DrawRectangle(Gradient(.45, "#BBB3FC", "#F2D6E2", "#FFD4BB"), null, new Rect(0, 0, 960, 600));
-        void Ribbon(string path, double angle, params string[] colors) => dc.DrawGeometry(Gradient(angle, colors), null, Geometry.Parse(path));
-        Ribbon("M-2,0 H962 V48 C676,23 606,472 314,488 C142,499 31,335 -2,273 Z", .13,
-            "#9584E6", "#CAB7F0", "#FAD1CE", "#FFBC9C");
-        Ribbon("M-2,0 H745 C506,60 512,434 228,423 C88,415 51,330 -2,247 Z", .76,
-            "#B7A6FC", "#D6B4DE", "#F7CCDB", "#FFF0D6");
-        Ribbon("M-2,0 H565 C442,82 417,248 230,278 C113,299 44,265 -2,213 Z", 1.05,
-            "#E7DAFF", "#F9D8D5", "#FFCAA7");
-        Ribbon("M-2,301 C116,494 289,549 516,414 C677,318 773,79 962,78 V602 H-2 Z", .9,
-            "#877CD2", "#B29FE5", "#F5C4D1", "#FB926F");
-        Ribbon("M-2,429 C236,664 610,474 761,299 C848,198 893,156 962,147 V602 H-2Z", .68,
-            "#6858B1", "#8476D4", "#D5AADC", "#FFBAA2");
-        Ribbon("M244,602 C625,570 749,374 962,282 V602Z", .91,
-            "#6357AB", "#7465C8", "#B095E8", "#FFD6CD");
-        Ribbon("M590,602 C674,552 840,444 962,424 V602Z", .64,
-            "#5F50A4", "#7265CF", "#9B8FEB");
-    }
-
     private static BitmapSource Scene(double span, params (Window Window, double X, double Y)[] panels)
     {
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
             dc.PushTransform(new ScaleTransform(span / 960, span / 960));
-            Wallpaper(dc);
+            DemoBackdrop.Wallpaper(dc);
             dc.Pop();
             foreach (var (window, x, y) in panels)
             {
@@ -97,7 +65,7 @@ internal static partial class Checks
     private static async Task Gallery()
     {
         Directory.CreateDirectory(Screens);
-        var prefs = new Settings { Edit = true, Voice = true, RecordScope = Scope.Window };
+        var prefs = new Settings { Edit = true, Voice = true, RecordScope = Scope.Window, DemoBackground = true, SmoothPointer = true };
         var bar = new CaptureBar(prefs) { CanCopy = true, Quitting = true };
         await ShowPanel(bar);
         var main = Scene(640, (bar, 0, 0));
@@ -159,7 +127,45 @@ internal static partial class Checks
         await ShowPanel(screenshot);
         SaveShot("copy-text", Scene(666, (screenshot, 0, 0)));
         screenshot.Close();
-        if (Environment.GetEnvironmentVariable("QUISHOT_SKIP_DESKTOP") != "1") await DesktopScenes();
+        if (Environment.GetEnvironmentVariable("QUISHOT_SKIP_DESKTOP") != "1")
+        {
+            await DesktopScenes();
+            await DemoScene();
+        }
+    }
+
+    private static async Task DemoScene()
+    {
+        var window = Fixture();
+        var landscape = (FrameworkElement)window.Content;
+        window.Content = null;
+        landscape.Width = 800;
+        landscape.Height = 500;
+        window.Content = new Viewbox { Child = landscape };
+        var area = Forms.Screen.PrimaryScreen!.Bounds;
+        var hwnd = new WindowInteropHelper(window).Handle;
+        Native.SetWindowPos(hwnd, -1, area.Left, area.Top, 2304, 1440, 0x10);
+        await Task.Delay(300);
+        var rect = Native.Frame(hwnd);
+        string file = Capture.NewPath(Settings.Root, "mp4");
+        try
+        {
+            var cursor = new PointI(rect.Left + 1515, rect.Top + 610);
+            using var demo = new Recording(new Target(Scope.Window, rect, hwnd), file, false, null,
+                () => cursor, demoBackground: true, smoothPointer: true);
+            await demo.Start();
+            await Task.Delay(650);
+            await demo.MarkAsync();
+            demo.Stop();
+            await demo.Finished.WaitAsync(TimeSpan.FromSeconds(8));
+            SaveShot("demo", Capture.LoadImage(demo.Output.Marks![0].Path));
+        }
+        finally
+        {
+            window.Close();
+            File.Delete(file);
+            File.Delete(Path.ChangeExtension(file, null) + " - 01.png");
+        }
     }
 
     private static async Task DesktopScenes()

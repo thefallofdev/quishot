@@ -11,17 +11,21 @@ The output is `artifacts\QuishotSetup.exe`. Omit `--installer` to produce only t
 
 ## Local checks
 
-Quit Quishot first. Use an unlocked desktop at 100% scaling with FFprobe on PATH. These interactive checks briefly cover a display and move the pointer. The packaged test sends real input and uses the clipboard. Save important clipboard contents first. Test files stay under `artifacts`.
+Quit Quishot first. Use an unlocked desktop at 100% scaling with FFmpeg and FFprobe on PATH. These interactive checks briefly cover a display and move the pointer. The packaged tests send real input and use the clipboard. Save important clipboard contents first. Test files stay under `artifacts`.
 
 ```powershell
 dotnet run --project tests -c Release -p:Platform=x64 -- --ui
 dotnet run --project tests -c Release -p:Platform=x64 -- --ocr
+dotnet run --project tests -c Release -p:Platform=x64 -- --contrast
+dotnet run --project tests -c Release -p:Platform=x64 -- --demo
 dotnet run --project tests -c Release -p:Platform=x64 -- --sources
 dotnet run --project tests -c Release -p:Platform=x64 -- --capture
 dotnet run --project tests -c Release -p:Platform=x64 -- --package
+dotnet run --project tests -c Release -p:Platform=x64 -- --package-demo
 ```
 
 - The `--ocr` and `--package` checks use the English Windows OCR language pack and compare actual recognized text. The app uses your Windows language preferences and falls back to an installed recognizer.
+- `--contrast` checks flattened annotations and decodes the recorded ring in a light/dark transition. `--demo` checks window isolation, framing and motion. `--package-demo` toggles both effects and checks the saved cursor against click and drag targets.
 - The optional `--mic` check records about three seconds from the default microphone, checks the AAC stream, reports its peak and deletes the clip. A zero peak means no detected signal.
 - The separate `--gallery` command refreshes the README screenshots using the WPF controls, sample app names, a demo wallpaper and a real recording frame. Use a 2560 × 1440 primary display and inspect every image before committing.
 - Settings live in `%LOCALAPPDATA%\Quishot`. Set `QUISHOT_HOME` for an isolated configuration. The `--tray` launch flag keeps the capture bar hidden. The optional startup entry is scoped to the signed-in Windows account.

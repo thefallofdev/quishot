@@ -34,9 +34,10 @@ If recording components are missing, install the [Microsoft Visual C++ x64 runti
 
 Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. No need to move the pointer. Choose a region, click a visible window, pick an app from a list, or capture the display under the pointer. **Esc** cancels.
 
-- **Screenshots** copy immediately. Turn on **Edit after capture** to left-drag an arrow or right-drag a box. **Enter** saves and copies your edits. The original may remain in clipboard history.
+- **Screenshots** copy immediately. Turn on **Edit after capture** to left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. Select a swatch to use a fixed color. **Enter** saves and copies your edits. The original may remain in clipboard history.
 - **[Copy text](docs/screenshots/copy-text.png)** runs locally with Windows OCR. Press **Ctrl + Shift + 2** and drag around text to copy it without saving a file. You can also choose Copy text in the quick menu, editor or screenshot confirmation. Check the result before pasting code.
-- **Recordings** highlight the pointer. Turn on **Microphone** for narration. Open the same quick menu to mark a moment or stop. Each mark saves a still frame and a timestamp.
+- **Recordings** highlight the pointer with a ring that adapts to light and dark backgrounds. Turn on **Microphone** for narration. Open the quick menu to mark a moment or stop. Each mark saves a still frame and a timestamp.
+- **[Demo background](docs/screenshots/demo.png)** frames a Window or App recording on a soft gradient. **Smooth pointer** replaces the recorded cursor with a gently smoothed arrow that snaps to clicks and drags. Both options are off by default and applied live.
 - **For agent** copies the latest local path and marked moments. Attach the files for agents without access to your PC.
 
 Quishot saves PNGs and MP4s in **Pictures → Quishot** and never uploads them. Change the folder, microphone or shortcuts in Settings. Press **Backspace** while editing a shortcut to disable it.
@@ -61,7 +62,7 @@ Quishot saves PNGs and MP4s in **Pictures → Quishot** and never uploads them. 
 | --- | --- | --- |
 | [![Copy text in the quick menu](docs/screenshots/quick-menu.png)](docs/screenshots/quick-menu.png) | [![Choose an app](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Select a region](docs/screenshots/region.png)](docs/screenshots/region.png) |
 | **Editor** | **Recording setup** | **Pointer highlight** |
-| [![Editor with arrows, boxes and numbered steps](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Microphone and window recording](docs/screenshots/record.png)](docs/screenshots/record.png) | [![Cursor in a recorded frame](docs/screenshots/pointer.png)](docs/screenshots/pointer.png) |
+| [![Auto contrast for arrows, boxes and numbered steps](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Demo background, smooth pointer and microphone switches](docs/screenshots/record.png)](docs/screenshots/record.png) | [![Adaptive cursor ring in a recorded frame](docs/screenshots/pointer.png)](docs/screenshots/pointer.png) |
 | **Mark a moment** | **Agent handoff** | **Settings** |
 | [![Recording controls](docs/screenshots/recording.png)](docs/screenshots/recording.png) | [![Copy for an agent](docs/screenshots/handoff.png)](docs/screenshots/handoff.png) | [![Hotkeys and Start with Windows](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
 

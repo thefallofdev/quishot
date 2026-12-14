@@ -103,7 +103,7 @@ internal static partial class Checks
         await Drag(Forms.Cursor.Position, Forms.Cursor.Position);
     }
 
-    private static async Task Package()
+    private static async Task Package(bool demoOnly = false)
     {
         if (Process.GetProcessesByName("Quishot").Length > 0) throw new Exception("Exit any running Quishot before the interactive test.");
         var prefs = new Settings { Edit = true, Folder = Path.Combine(Settings.Root, "shots") };
@@ -130,6 +130,7 @@ internal static partial class Checks
         {
             var bar = await WaitFor("Quishot");
             VerifyTaskbarIcon(bar);
+            if (demoOnly) { await PackagedDemo(bar, center); return; }
             var rect = Native.Frame(bar);
             File.WriteAllBytes(Path.Combine(Dir, "live.png"), Capture.Png(Native.Pixels(rect)));
             await Drag(new PointI(canvas.X + 100, canvas.Y + 100), new PointI(canvas.X + 100, canvas.Y + 100)); Forms.Cursor.Position = center;
@@ -149,8 +150,8 @@ internal static partial class Checks
             var latest = Directory.GetFiles(prefs.Folder, "*.png").MaxBy(File.GetLastWriteTimeUtc)!;
             var edited = Capture.LoadImage(latest);
             var pasted = Clipboard.GetImage()!;
-            Assert(CountRed(edited, 0, 400) > 100 && CountRed(edited, 400, 800) > 300, "Left arrow and right box saved on opposite halves");
-            Assert(CountRed(pasted, 400, 800) > 300 && CountRed(pasted, 0, 400) > 100, "Edited pixels on clipboard");
+            Assert(CountChanges(initial!, edited, 0, 400) > 100 && CountChanges(initial!, edited, 400, 800) > 300, "Left arrow and right box saved on opposite halves");
+            Assert(CountChanges(edited, pasted, 0, 800) == 0, "Edited pixels on clipboard");
             File.Copy(latest, Path.Combine(Dir, "mouse-gestures.png"), true);
             Native.SetForegroundWindow(fixtureHandle);
             Forms.Cursor.Position = center;
@@ -284,16 +285,22 @@ internal static partial class Checks
         await Verify("Screenshot confirmation copies text from saved result");
     }
 
-    private static int CountRed(BitmapSource image, int first, int last)
+    private static int CountChanges(BitmapSource before, BitmapSource after, int first, int last)
     {
-        var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
-        var data = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
-        bgra.CopyPixels(data, bgra.PixelWidth * 4, 0);
-        int total = 0;
-        for (int i = 0; i < data.Length; i += 4)
+        byte[] Read(BitmapSource image)
         {
-            int x = i / 4 % bgra.PixelWidth;
-            if (x >= first && x < last && data[i + 2] > 247 && data[i + 1] < 96 && data[i] < 100) total++;
+            var bgra = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+            var data = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
+            bgra.CopyPixels(data, bgra.PixelWidth * 4, 0);
+            return data;
+        }
+        var a = Read(before);
+        var b = Read(after);
+        int total = 0;
+        for (int i = 0; i < a.Length; i += 4)
+        {
+            int x = i / 4 % before.PixelWidth;
+            if (x >= first && x < last && (a[i] != b[i] || a[i + 1] != b[i + 1] || a[i + 2] != b[i + 2])) total++;
         }
         return total;
     }

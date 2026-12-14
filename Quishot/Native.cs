@@ -11,6 +11,15 @@ internal static class Native
     [DllImport("user32.dll")]
     internal static extern bool UnregisterHotKey(nint handle, int id);
     [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int button);
+    // Quishot normally has no keyboard focus during a demo. Read the two mouse
+    // buttons directly, including quick taps between pointer samples.
+    internal static int MouseButtonDown()
+    {
+        short left = GetAsyncKeyState(1), right = GetAsyncKeyState(2);
+        return left != 0 ? 1 : right != 0 ? 2 : 0;
+    }
+    [DllImport("user32.dll")]
     internal static extern bool SetWindowDisplayAffinity(nint hwnd, uint affinity);
     [DllImport("user32.dll")]
     internal static extern bool SetWindowPos(nint hwnd, nint insertAfter, int left, int top, int width, int height, uint flags);

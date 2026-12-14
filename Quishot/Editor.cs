@@ -6,7 +6,7 @@ internal enum Tool { Arrow, Box, Pen, Step, Cover }
 
 internal sealed class Markup : FrameworkElement
 {
-    private sealed record Mark(Tool Tool, Brush Brush, List<Point> Points, int Number);
+    private sealed record Mark(Tool Tool, Brush Brush, List<Point> Points, int Number, bool Automatic);
     private readonly List<Mark> marks = [];
     private readonly Stack<Mark> future = [];
     private readonly BitmapSource bitmap;
@@ -14,7 +14,8 @@ internal sealed class Markup : FrameworkElement
     private Mark? current;
     private MouseButton? drawingButton;
     public Tool Tool { get; set; }
-    public Brush Paint { get; set; } = Color("#FF534B");
+    private AutoInk? ink;
+    public Brush? Paint { get; set; }
     public bool CanUndo => marks.Count > 0;
     public bool CanRedo => future.Count > 0;
     public event Action? Changed;
@@ -48,7 +49,11 @@ internal sealed class Markup : FrameworkElement
 
     internal void Begin(Point start, MouseButton button = MouseButton.Left)
     {
-        current = new Mark(button == MouseButton.Right ? Tool.Box : Tool, Paint, [start], 1 + marks.Count(m => m.Tool == Tool.Step));
+        var tool = button == MouseButton.Right ? Tool.Box : Tool;
+        List<Point> points = [start];
+        bool automatic = Paint == null && tool != Tool.Cover;
+        var brush = automatic ? (ink ??= new AutoInk(bitmap)).Choose(tool, points, line, null) : Paint ?? Brushes.Black;
+        current = new Mark(tool, brush, points, 1 + marks.Count(m => m.Tool == Tool.Step), automatic);
         InvalidateVisual();
     }
 
@@ -59,6 +64,8 @@ internal sealed class Markup : FrameworkElement
         var p = new Point(Math.Clamp(point.X, 0, Width), Math.Clamp(point.Y, 0, Height));
         if (current.Tool != Tool.Pen && pts.Count > 1) pts[^1] = p;
         else if ((p - pts[^1]).Length > .5) pts.Add(p);
+        if (current.Automatic)
+            current = current with { Brush = ink!.Choose(current.Tool, pts, line, current.Brush) };
         InvalidateVisual();
     }
 
@@ -91,19 +98,29 @@ internal sealed class Markup : FrameworkElement
 
     private void DrawMark(DrawingContext dc, Mark m)
     {
+        var edge = Contrast.Luminance(((SolidColorBrush)m.Brush).Color) > .18 ? Brushes.Black : Brushes.White;
+        if (m.Automatic && m.Tool != Tool.Step)
+        {
+            dc.PushOpacity(.88);
+            Stroke(dc, m, edge, line + Math.Max(3, line * .55));
+            dc.Pop();
+        }
+        Stroke(dc, m, m.Brush, line);
+    }
+
+    private void Stroke(DrawingContext dc, Mark m, Brush brush, double thickness)
+    {
         var a = m.Points[0];
         var b = m.Points[^1];
-        var pen = new Pen(m.Brush, line) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        var pen = new Pen(brush, thickness) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
         switch (m.Tool)
         {
             case Tool.Arrow:
-                var delta = b - a;
-                if (delta.Length < 1) return;
-                delta *= Math.Min(.45, line * 5 / delta.Length);
-                var normal = new Vector(-delta.Y, delta.X) * .6;
+                if ((b - a).Length < 1) return;
+                var (left, right) = AutoInk.ArrowHead(a, b, line);
                 dc.DrawLine(pen, a, b);
-                dc.DrawLine(pen, b, b - delta + normal);
-                dc.DrawLine(pen, b, b - delta - normal);
+                dc.DrawLine(pen, b, left);
+                dc.DrawLine(pen, b, right);
                 break;
             case Tool.Box:
                 dc.DrawRoundedRectangle(null, pen, new Rect(a, b), line * 1.6, line * 1.6);
@@ -121,10 +138,11 @@ internal sealed class Markup : FrameworkElement
                 dc.DrawGeometry(null, pen, path);
                 break;
             case Tool.Step:
-                dc.DrawEllipse(m.Brush, new Pen(White, line * .55), a, line * 5, line * 5);
+                var foreground = Contrast.Luminance(((SolidColorBrush)m.Brush).Color) > .18 ? Ink : White;
+                dc.DrawEllipse(m.Brush, new Pen(m.Automatic ? foreground : White, line * .55), a, line * 5, line * 5);
                 var label = new FormattedText(m.Number.ToString(), System.Globalization.CultureInfo.InvariantCulture,
                     FlowDirection.LeftToRight, new Typeface("Segoe UI Bold"), line * 5.4,
-                    ((SolidColorBrush)m.Brush).Color.G > 165 ? Ink : White, 1);
+                    foreground, 1);
                 dc.DrawText(label, new Point(a.X - label.Width / 2, a.Y - label.Height / 2));
                 break;
         }
@@ -210,19 +228,25 @@ internal sealed class Editor : PanelWindow
         Choose(Tool.Arrow);
         var colors = Row();
         var dots = new List<Border>();
+        var automatic = Button("Auto", "Choose a contrasting color for each annotation", null, 47);
+        automatic.Click += (_, _) => SelectColor(null, null);
+        colors.Children.Add(automatic);
+        colors.Children.Add(Gap(3));
+        void SelectColor(Brush? brush, Border? active)
+        {
+            Canvas.Paint = brush;
+            automatic.Background = brush == null ? Active : Brushes.Transparent;
+            automatic.Foreground = brush == null ? White : Muted;
+            foreach (var dot in dots) dot.BorderBrush = dot == active ? White : Brushes.Transparent;
+        }
         foreach (var hex in new[] { "#FF534B", "#FFCD45", "#56E3BF", "#9270FF" })
         {
             var brush = Color(hex);
             var dot = new Border { CornerRadius = new CornerRadius(9), Background = brush, Width = 17, Height = 17, BorderThickness = new Thickness(2) };
             dots.Add(dot);
-            colors.Children.Add(Button(dot, "Annotation color " + hex, () =>
-            {
-                foreach (var other in dots) other.BorderBrush = Brushes.Transparent;
-                dot.BorderBrush = White;
-                Canvas.Paint = brush;
-            }, 31));
+            colors.Children.Add(Button(dot, "Annotation color " + hex, () => SelectColor(brush, dot), 31));
         }
-        dots[0].BorderBrush = White;
+        SelectColor(null, null);
         var undo = IconButton("undo", "Undo   Ctrl + Z", Canvas.Undo);
         var redo = IconButton("redo", "Redo   Ctrl + Y", Canvas.Redo);
         undo.IsEnabled = redo.IsEnabled = false;
