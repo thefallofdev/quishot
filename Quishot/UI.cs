@@ -80,6 +80,7 @@ internal static class UI
 
     private static readonly Dictionary<string, string> Icons = new()
     {
+        ["pin"] = "M13 3 L21 11 M14.5 4.5 L8.5 9.5 L5 9 L3.5 10.5 L13.5 20.5 L15 19 L14.5 15.5 L19.5 9.5 M8.5 15.5 L3 21",
         ["repeat"] = "M4 10 A8.5 8.5 0 1 1 5 17 M4 4 V10 H10 M9 10 V16 H15 V10 H13",
         ["export"] = "M4 11 V19 Q4 21 6 21 H18 Q20 21 20 19 V11 M12 15 V3 M7 8 L12 3 L17 8",
         ["Region"] = "M3 8 V5 Q3 3 5 3 H8 M16 3 H19 Q21 3 21 5 V8 M21 16 V19 Q21 21 19 21 H16 M8 21 H5 Q3 21 3 19 V16 M12 3 h.2 M3 12 v.2 M21 12 v.2 M12 21 h.2",

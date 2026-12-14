@@ -16,8 +16,17 @@ internal sealed class Controller : IDisposable
     private QuickMenu? menu;
     private TrayMenu? trayMenu;
     private Capture? last;
+    private Screenshot? lastScreenshot;
+    private readonly List<PinnedScreenshot> pins = [];
     private bool clipboardOnly;
-    private sealed record Screenshot(Target Target, BitmapSource Image, string? File);
+    private sealed record Screenshot(Target Target, BitmapSource Image, string? File)
+    {
+        // The last screenshot can be reopened long after the original save.
+        // A moved, deleted or externally edited PNG no longer belongs to us.
+        private readonly DateTime? savedAt = File == null ? null : System.IO.File.GetLastWriteTimeUtc(File);
+        public bool CanUpdate => File != null && System.IO.File.Exists(File) &&
+            System.IO.File.GetLastWriteTimeUtc(File) == savedAt;
+    }
     private Recording? recording;
     private RecordingBar? controls;
     private bool busy, quitting, exporting;
@@ -108,7 +117,8 @@ internal sealed class Controller : IDisposable
         toast?.Close();
         toast = new Feedback(text, withActions ? CopyBrief : null, withActions ? Folder : null,
             screenshot == null ? null : () => CopyScreenshotText(screenshot.Image),
-            screenshot == null ? null : () => EditFromPopup(screenshot));
+            screenshot == null ? null : () => Reopen(screenshot),
+            screenshot == null ? null : () => Pin(screenshot));
         toast.Closed += (_, _) => toast = null;
         toast.Present(Here, 1, 1);
     }
@@ -195,6 +205,12 @@ internal sealed class Controller : IDisposable
             case Command.Brief: CopyBrief(); break;
             case Command.Repeat: Repeat(); break;
             case Command.Export: Export(); break;
+            case Command.EditLast:
+            case Command.PinLast:
+                if (lastScreenshot == null) { Notice("Take a screenshot first."); break; }
+                if (command == Command.EditLast) Reopen(lastScreenshot);
+                else Pin(lastScreenshot);
+                break;
             case Command.Record: Begin(prefs.RecordScope, true, true); break;
             case Command.Region: Begin(Scope.Region, false, true); break;
             case Command.Window: Begin(Scope.Window, false, true); break;
@@ -215,9 +231,9 @@ internal sealed class Controller : IDisposable
         try { choice = quick.Pick(); }
         finally { menu = null; }
         if (choice == null) return;
-        // Keep the last capture selected after a visit to Settings.
+        // One-off utilities leave the last capture choice selected.
         if (choice == QuickMenu.SettingsItem) { Options(); return; }
-        if (!active) lastChoice = choice;
+        if (!active && choice.Action is not (Command.EditLast or Command.PinLast)) lastChoice = choice;
         if (active)
         {
             Native.DwmFlush();
@@ -259,6 +275,9 @@ internal sealed class Controller : IDisposable
         var pointer = Forms.Cursor.Position;
         try
         {
+            // Also hide pins during capture on machines where Windows can't
+            // exclude a transparent window from screen grabs.
+            foreach (var pin in pins) pin.Hide();
             await Dispatcher.Yield(DispatcherPriority.Background);
             Native.DwmFlush();
             Target target;
@@ -311,7 +330,12 @@ internal sealed class Controller : IDisposable
             }
         }
         catch (Exception e) { Error(e); }
-        finally { busy = false; if (quitting) Application.Current.Shutdown(); }
+        finally
+        {
+            busy = false;
+            if (quitting) Application.Current.Shutdown();
+            else foreach (var pin in pins) pin.Show();
+        }
     }
 
     private BitmapSource? Review(Target target, BitmapSource bitmap, bool textOnly, out bool copiedText, bool privacy, bool save)
@@ -330,61 +354,80 @@ internal sealed class Controller : IDisposable
 
     private async Task Snapshot(Target target, BitmapSource bitmap)
     {
-        // Never let a file-based action hand off an older capture by mistake.
-        last = null;
-        bar.CanCopy = false;
-        clipboardOnly = !prefs.SaveScreenshots;
+        // Even if the save folder is unavailable, Edit and Pin must reference
+        // the confirmed pixels, never the previous capture.
+        var shot = new Screenshot(target, bitmap, null);
+        Remember(shot);
         var copy = Clip.Image(bitmap);
-        string? file = null;
         if (prefs.SaveScreenshots)
         {
-            file = Capture.NewPath(prefs.Folder, "png");
+            var file = Capture.NewPath(prefs.Folder, "png");
             await Task.Run(() => File.WriteAllBytes(file, Capture.Png(bitmap)));
-            last = new Capture(file, target.Scope, bitmap.PixelWidth, bitmap.PixelHeight);
-            bar.CanCopy = true;
+            shot = new Screenshot(target, bitmap, file);
+            Remember(shot);
         }
         // A busy clipboard must not prevent an enabled disk save.
         await copy;
-        var shot = new Screenshot(target, bitmap, file);
         if (prefs.Edit && !prefs.Privacy) await Edit(shot);
         else Confirm(shot);
     }
 
+    private void Remember(Screenshot shot)
+    {
+        lastScreenshot = shot;
+        clipboardOnly = shot.File == null;
+        last = shot.File == null ? null : new Capture(shot.File, shot.Target.Scope, shot.Image.PixelWidth, shot.Image.PixelHeight);
+        bar.CanCopy = last != null;
+    }
+
     private void Confirm(Screenshot shot) => Notice("Screenshot copied", shot.File != null, shot);
 
-    private async void EditFromPopup(Screenshot shot)
+    private void Pin(Screenshot shot)
+    {
+        if (busy || quitting || recording != null || settings != null) return;
+        toast?.Close();
+        bar.Hide();
+        var pin = new PinnedScreenshot(shot.Image);
+        pin.Closed += (_, _) => pins.Remove(pin);
+        pin.Open(Here, pins.Count);
+        pins.Add(pin);
+    }
+
+    private async void Reopen(Screenshot shot)
     {
         if (busy || quitting || recording != null || settings != null) return;
         busy = true;
         toast?.Close();
         bar.Hide();
-        try { await Edit(shot, fromPopup: true); }
+        try { await Edit(shot, reopened: true); }
         catch (Exception e) { Error(e); }
         finally { busy = false; }
     }
 
-    private async Task Edit(Screenshot shot, bool fromPopup = false)
+    private async Task Edit(Screenshot shot, bool reopened = false)
     {
-        // The popup owns the actual result (already redacted if applicable).
-        // A subsequent clipboard change must never change what gets edited.
-        var edited = Review(shot.Target, shot.Image, false, out var copiedText, privacy: false, save: shot.File != null);
+        var file = prefs.SaveScreenshots && shot.CanUpdate ? shot.File : null;
+        var edited = Review(shot.Target, shot.Image, false, out var copiedText, privacy: false, save: file != null);
         if (edited == null)
         {
-            if (!copiedText && !fromPopup) Confirm(shot);
+            if (!copiedText && !reopened) Confirm(shot);
             return;
         }
-        if (shot.File is { } file)
+        if (file != null)
         {
             var replacement = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(edited)));
-                File.Replace(replacement, file, null);
+                if (shot.CanUpdate) File.Replace(replacement, file, null);
+                else file = null;
             }
             finally { File.Delete(replacement); }
         }
+        var updated = new Screenshot(shot.Target, edited, file);
+        Remember(updated);
         await Clip.Image(edited);
-        Confirm(shot with { Image = edited });
+        Confirm(updated);
     }
 
     private async Task Record(Target target)

@@ -38,7 +38,9 @@ Choose **Region** to drag a selection or **Screen** for the display under the po
 
 **Window** and **[App](docs/screenshots/app-hover.png)** highlight the window under your pointer. Click to capture it. In **App**, press **Tab** to [choose from a list](docs/screenshots/apps.png), including windows behind other apps. Turn off **Settings → Capture → Highlight windows** to open the App list directly. Window always uses point-and-click selection.
 
-- **Screenshots** copy immediately. Click the **pencil** on the confirmation to edit one screenshot, or enable **Edit after capture** to edit every time. Left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. Press **Enter** to update the clipboard and the same PNG if saved. **Esc** cancels the edit. The original may remain in clipboard history.
+- **Screenshots** copy immediately. Click the **pencil** on the confirmation or choose **Edit last screenshot** in the quick menu after the popup disappears. Enable **Edit after capture** to edit every time. Left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. **Enter** updates the clipboard and the original PNG if available. **Esc** cancels the edit. The original may remain in clipboard history.
+- **[Pin last screenshot](docs/screenshots/pin.png)** keeps a floating reference above other windows. Use the quick menu or the pin beside the pencil. Pin multiple images, drag to move, scroll to resize, and double-click to reset the size. Hover for **×** or press **Esc** on the active pin. Quishot hides pins during capture.
+- **Edit and pin** use the last confirmed screenshot, even after you copy text or record a video. Quishot keeps it and any open pins in memory until you quit. Both shortcuts start unassigned.
 - **Clipboard only** — turn off **Settings → Capture → Save screenshots** to skip PNG files, including edits. Paste the image directly. File paths and agent ZIPs require a saved capture. Recordings and marked frames still save normally.
 - **Privacy mode** opens screenshots and text selections on the Cover tool before anything is saved or copied. Drag to hide sensitive pixels, then press **Enter** to confirm or **Esc** to discard. Redaction is manual. Video and marked frames are separate and receive no redaction.
 - **[Copy text](docs/screenshots/copy-text.png)** runs locally with Windows OCR. Press **Ctrl + Shift + 2** and drag around text to copy it without saving a file. You can also choose Copy text in the quick menu, editor or screenshot confirmation. Check the result before pasting code.
@@ -46,7 +48,7 @@ Choose **Region** to drag a selection or **Screen** for the display under the po
 - **[Demo background](docs/screenshots/demo.png)** frames a Window or App recording on a soft gradient. **Smooth pointer** eases the recorded arrow along your path, including clicks and drags. Fast actions can lead the arrow slightly. Both effects run live and are off by default.
 - **For agent** copies the local path and marked moments. Choose **Export for agent** in the quick menu to save and copy a ZIP of your latest capture, marked frames and a timeline with relative paths. Paste or attach it to share. Turn off **Include video in ZIP** to send just the frames and timeline for a recording with marks.
 
-Files stay in **Pictures → Quishot** by default. Quishot never uploads them. In Settings, **General** controls the folder, startup, editor and recording. **Capture** controls region memory, privacy, window highlighting and ZIP contents. **Shortcuts** lets you assign keys for repeat and export or press **Backspace** to disable a shortcut.
+Files stay in **Pictures → Quishot** by default. Quishot never uploads them. In Settings, **General** controls the folder, startup, editor and recording. **Capture** controls screenshot saves, region memory, privacy, window highlighting and ZIP contents. **Shortcuts** lets you assign keys for edit, pin, repeat and export or press **Backspace** to disable a shortcut.
 
 <details>
 <summary>All shortcuts</summary>
@@ -66,7 +68,7 @@ Files stay in **Pictures → Quishot** by default. Quishot never uploads them. I
 
 | Quick menu | App hover | Region selection |
 | --- | --- | --- |
-| [![Copy text in the quick menu](docs/screenshots/quick-menu.png)](docs/screenshots/quick-menu.png) | [![Hover to select an app or press Tab for the list](docs/screenshots/app-hover.png)](docs/screenshots/app-hover.png) | [![Select a region](docs/screenshots/region.png)](docs/screenshots/region.png) |
+| [![Edit last screenshot in the quick menu](docs/screenshots/quick-menu.png)](docs/screenshots/quick-menu.png) | [![Hover to select an app or press Tab for the list](docs/screenshots/app-hover.png)](docs/screenshots/app-hover.png) | [![Select a region](docs/screenshots/region.png)](docs/screenshots/region.png) |
 | **Editor** | **Recording setup** | **Pointer highlight** |
 | [![Auto contrast for arrows, boxes and numbered steps](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Demo background, smooth pointer and microphone switches](docs/screenshots/record.png)](docs/screenshots/record.png) | [![Adaptive cursor ring in a recorded frame](docs/screenshots/pointer.png)](docs/screenshots/pointer.png) |
 | **Mark a moment** | **Agent handoff** | **Settings** |
@@ -75,7 +77,7 @@ Files stay in **Pictures → Quishot** by default. Quishot never uploads them. I
 | [![Quishot tray menu](docs/screenshots/tray.png)](docs/screenshots/tray.png) | [![Edit or copy text from the screenshot confirmation](docs/screenshots/copy-text.png)](docs/screenshots/copy-text.png) | [![Recorded window with a gradient backdrop](docs/screenshots/demo.png)](docs/screenshots/demo.png) |
 | **Window highlight** | **Privacy review** | **Capture settings** |
 | [![Hovering a visible window](docs/screenshots/window.png)](docs/screenshots/window.png) | [![Cover before copying](docs/screenshots/privacy.png)](docs/screenshots/privacy.png) | [![Region, privacy, highlighting and export controls](docs/screenshots/settings-capture.png)](docs/screenshots/settings-capture.png) |
-
-[View all configurable shortcuts](docs/screenshots/shortcuts.png)
+| **Pinned screenshot** | **App list** | **Shortcuts** |
+| [![Pin a floating reference](docs/screenshots/pin.png)](docs/screenshots/pin.png) | [![Choose a covered app](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Configurable shortcuts](docs/screenshots/shortcuts.png)](docs/screenshots/shortcuts.png) |
 
 [Build and test](docs/development.md) · [Resource use](docs/development.md#resource-use) · [MIT license](LICENSE)

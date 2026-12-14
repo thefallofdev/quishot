@@ -44,6 +44,8 @@ internal static partial class Checks
         previous.Keys.Remove(Command.Text);
         previous.Keys.Remove(Command.Repeat);
         previous.Keys.Remove(Command.Export);
+        previous.Keys.Remove(Command.EditLast);
+        previous.Keys.Remove(Command.PinLast);
         previous.Keys[Command.Brief] = new Shortcut(ModifierKeys.Control | ModifierKeys.Shift, Key.D2);
         previous.Keys[Command.Screen] = new Shortcut(ModifierKeys.None, Key.None);
         previous.Save();
@@ -51,7 +53,8 @@ internal static partial class Checks
         File.WriteAllText(config, File.ReadAllText(config).Replace("\"SaveScreenshots\":true,", ""));
         var migrated = Settings.Load();
         Assert(migrated.SaveScreenshots && !migrated.Privacy && migrated.RememberRegion && migrated.HighlightWindows && migrated.IncludeVideo &&
-            migrated.Keys[Command.Repeat].Key == Key.None && migrated.Keys[Command.Export].Key == Key.None,
+            migrated.Keys[Command.Repeat].Key == Key.None && migrated.Keys[Command.Export].Key == Key.None &&
+            migrated.Keys[Command.EditLast].Key == Key.None && migrated.Keys[Command.PinLast].Key == Key.None,
             "Existing profiles gain capture defaults without assigning new hotkeys");
         Assert(migrated.Edit && migrated.Folder == previous.Folder && migrated.Keys[Command.Screen].Key == Key.None
             && migrated.Keys[Command.Brief] == previous.Keys[Command.Brief] && migrated.Keys[Command.Text].Key == Key.None,

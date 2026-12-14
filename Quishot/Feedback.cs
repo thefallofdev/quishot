@@ -4,8 +4,8 @@ namespace Quishot;
 
 internal sealed class Feedback : PanelWindow
 {
-    public Feedback(string text, Action? copy = null, Action? folder = null, Action? copyText = null, Action? edit = null)
-        : base(text, copyText != null ? (copy == null ? 350 : 460) : copy == null ? 372 : 354, 62, 16)
+    public Feedback(string text, Action? copy = null, Action? folder = null, Action? copyText = null, Action? edit = null, Action? pin = null)
+        : base(text, copyText != null ? (copy == null ? 370 : 478) : copy == null ? 372 : 354, 62, 16)
     {
         ShowActivated = false;
         SourceInitialized += (_, _) => Native.SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, 0x11);
@@ -15,6 +15,7 @@ internal sealed class Feedback : PanelWindow
         label.MaxHeight = 40;
         var actions = Row();
         if (edit != null) actions.Children.Add(IconButton("pen", "Edit screenshot", edit));
+        if (pin != null) actions.Children.Add(IconButton("pin", "Pin screenshot", pin));
         if (copyText != null)
         {
             actions.Children.Add(Button("Copy text", "Copy text from this screenshot", copyText));

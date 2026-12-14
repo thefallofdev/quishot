@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace Quishot;
 
-internal enum Command { Quick, Region, Window, Screen, Record, Mark, Brief, Text, Repeat, Export }
+internal enum Command { Quick, Region, Window, Screen, Record, Mark, Brief, Text, Repeat, Export, EditLast, PinLast }
 
 internal record Shortcut(ModifierKeys Mods, Key Key)
 {
@@ -35,7 +35,7 @@ internal sealed class Settings
     public Scope RecordScope { get; set; }
     public string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Quishot");
     public Dictionary<Command, Shortcut> Keys { get; set; } = Enum.GetValues<Command>()
-        .Zip(new[] { Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9, Key.D2, Key.None, Key.None })
+        .Zip(new[] { Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9, Key.D2, Key.None, Key.None, Key.None, Key.None })
         .ToDictionary(pair => pair.First, pair => new Shortcut(
             pair.Second == Key.None ? ModifierKeys.None : ModifierKeys.Control | ModifierKeys.Shift, pair.Second));
 

@@ -18,6 +18,7 @@ internal sealed class QuickMenu : PanelWindow
     private readonly bool apps;
     private readonly string heading;
     private const int Page = 7;
+    private int rowHeight = 33;
     public static readonly Choice SettingsItem = new("Settings", "settings", Divider: true);
     public int Index { get; private set; }
     public Choice? Result { get; private set; }
@@ -34,6 +35,8 @@ internal sealed class QuickMenu : PanelWindow
         if (rememberRegion) choices.Add(new("Repeat last region", "repeat", Action: Command.Repeat));
         choices.Add(new("Export for agent", "export", Action: Command.Export));
         choices.Add(new("Copy text", "text", Action: Command.Text));
+        choices.Add(new("Edit last screenshot", "pen", Action: Command.EditLast));
+        choices.Add(new("Pin last screenshot", "pin", Action: Command.PinLast));
         choices.Add(SettingsItem);
         return choices;
     }
@@ -114,9 +117,21 @@ internal sealed class QuickMenu : PanelWindow
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
         Native.Place(this, area);
         var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        if (!apps)
+        {
+            // Leave every command reachable on a short or scaled desktop.
+            int box = 16 + choices.Sum(Spacing);
+            int available = (int)Math.Floor(area.Height / dpi) - box - 8;
+            rowHeight = Math.Clamp(available / choices.Count, 22, 33);
+            if (rowHeight != 33)
+            {
+                Height = Shadow * 2 + box + choices.Count * rowHeight;
+                Build();
+            }
+        }
         int w = (int)Math.Round(Width * dpi), h = (int)Math.Round(Height * dpi);
         var rowTop = apps ? 39 + (Index - first) * 49 + 24 :
-            8 + choices.Take(Index + 1).Sum(Spacing) + Index * 33 + 16;
+            8 + choices.Take(Index + 1).Sum(Spacing) + Index * rowHeight + rowHeight / 2;
         var x = Math.Clamp(anchor.X - (int)(w * .54), area.Left - Shadow, Math.Max(area.Left, area.Right - w + Shadow));
         var y = Math.Clamp(anchor.Y - (int)((Shadow + rowTop) * dpi), area.Top - Shadow, Math.Max(area.Top, area.Bottom - h + Shadow));
         Native.SetWindowPos(hwnd, -1, x, y, w, h, 0x10);
@@ -149,7 +164,7 @@ internal sealed class QuickMenu : PanelWindow
             var icon = Icon(choice.Icon, 17, choice.Icon == "stop" ? Coral : Muted);
             var row = new Border
             {
-                Height = apps ? 49 : 33,
+                Height = apps ? 49 : rowHeight,
                 CornerRadius = new CornerRadius(9),
                 Padding = new Thickness(11, 0, 11, 0),
                 Child = Opposite(Row(icon, Gap(11), text), Icon("return", 15, Accent))

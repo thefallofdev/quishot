@@ -78,9 +78,9 @@ internal static partial class Checks
         bar.Hide();
 
         var choices = QuickMenu.Actions(false);
-        var quick = new QuickMenu(choices, choices.FindIndex(choice => choice.Icon == "text"));
+        var quick = new QuickMenu(choices, choices.FindIndex(choice => choice.Action == Command.EditLast));
         await ShowPanel(quick);
-        SaveShot("quick-menu", Scene(1010, (quick, 0, 0)));
+        SaveShot("quick-menu", Scene(1120, (quick, 0, 0)));
         quick.Close();
 
         var apps = new QuickMenu(new List<Choice> {
@@ -146,7 +146,7 @@ internal static partial class Checks
         await ShowPanel(feedback);
         SaveShot("handoff", Scene(568, (feedback, 0, 0)));
         feedback.Close();
-        var screenshot = new Feedback("Screenshot copied", () => { }, () => { }, () => { }, () => { });
+        var screenshot = new Feedback("Screenshot copied", () => { }, () => { }, () => { }, () => { }, () => { });
         await ShowPanel(screenshot);
         SaveShot("copy-text", Scene(666, (screenshot, 0, 0)));
         screenshot.Close();
@@ -154,6 +154,36 @@ internal static partial class Checks
         {
             await DesktopScenes();
             await DemoScene();
+            await PinScene();
+        }
+    }
+
+    private static async Task PinScene()
+    {
+        var original = Forms.Cursor.Position;
+        var sample = Fixture();
+        try
+        {
+            var handle = new WindowInteropHelper(sample).Handle;
+            var image = await WindowShot.Take(new Target(Scope.Window, Native.Frame(handle), handle));
+            sample.Close();
+            var pin = new PinnedScreenshot(image);
+            var choices = QuickMenu.Actions(false);
+            var quick = new QuickMenu(choices, choices.FindIndex(choice => choice.Action == Command.PinLast));
+            try
+            {
+                pin.Open(Forms.Screen.PrimaryScreen!.WorkingArea, 0);
+                var frame = Native.Frame(new WindowInteropHelper(pin).Handle);
+                Forms.Cursor.Position = new PointI(frame.Left + frame.Width / 2, frame.Top + frame.Height / 2);
+                await ShowPanel(quick);
+                SaveShot("pin", Scene(1270, (quick, -435, 0), (pin, 145, 0)));
+            }
+            finally { quick.Close(); pin.Close(); }
+        }
+        finally
+        {
+            if (sample.IsVisible) sample.Close();
+            Forms.Cursor.Position = original;
         }
     }
 

@@ -132,24 +132,53 @@ internal static partial class Checks
         editor = await WaitFor("Edit screenshot");
         Assert(Clipboard.GetText() == "Pending review", "Privacy review still precedes clipboard-only copying");
         await Annotate(editor);
-        await WaitFor("Screenshot copied");
-        Assert(Pixel(Clipboard.GetImage()!, 220, 130) == 0, "Only the redacted image is copied");
+        popup = await WaitFor("Screenshot copied");
+        var reviewed = Clipboard.GetImage()!;
+        Assert(Pixel(reviewed, 220, 130) == 0, "Only the redacted image is copied");
         Assert(Directory.GetFiles(folder).Single() == file && saved.SequenceEqual(File.ReadAllBytes(file)),
             "Clipboard-only captures and edits left the folder unchanged");
+        await ClickButton(popup, "Pin screenshot");
+        var pin = await WaitFor("Pinned screenshot");
+        var pinMiddle = Native.Frame(pin);
+        var from = new PointI(pinMiddle.X + pinMiddle.Width / 2, pinMiddle.Y + pinMiddle.Height / 2);
+        await Drag(from, center);
         await Focus();
         KeyPress(0x37);
         await WaitFor("Select Region");
         await Drag(new PointI(center.X - 220, center.Y - 130), new PointI(center.X + 220, center.Y + 130));
         await WaitFor("Recording");
+        Assert(!Native.IsWindowVisible(pin), "Pin is hidden while recording");
         await Focus();
         await Task.Delay(480);
         KeyPress(0x38);
         await Task.Delay(420);
         KeyPress(0x37);
         var finished = await WaitFor("Recording copied");
+        Assert(Native.IsWindowVisible(pin), "Pin is restored after recording");
         var movie = Clipboard.GetFileDropList()[0]!;
         Probe(movie, false);
         Assert(Path.GetDirectoryName(movie) == folder && File.Exists(Path.ChangeExtension(movie, null) + " - 01.png") &&
-            FindButton(finished, "Edit screenshot") == null, "Save screenshots off still saves video and marks without a pencil action");
+            FindButton(finished, "Edit screenshot") == null && FindButton(finished, "Pin screenshot") == null,
+            "Save screenshots off still saves video and marks without screenshot actions");
+        var still = Capture.LoadImage(Path.ChangeExtension(movie, null) + " - 01.png");
+        Assert(Pixel(still, 220, 130) != 0, "A marked video frame shows the scene beneath the redaction on the pin");
+        Native.SetForegroundWindow(pin);
+        await Task.Delay(150);
+        KeyPress(27, false);
+        await Task.Delay(150);
+        await Focus();
+        Clipboard.SetText("Unrelated text");
+        await Region();
+        await WaitFor("Edit screenshot");
+        KeyPress(27, false);
+        await Task.Delay(160);
+        await Focus();
+        await Quick(-3);
+        editor = await WaitFor("Edit screenshot");
+        Assert(FindButton(editor, "Copy changes   Enter") != null, "Last screenshot retains clipboard-only behavior");
+        KeyPress(13, false);
+        await WaitFor("Screenshot copied");
+        Assert(CountChanges(reviewed, Clipboard.GetImage()!, 0, 440) == 0 && Directory.GetFiles(folder, "*.png").Length == 2,
+            "Recording, unrelated text and canceled review preserve only the confirmed redacted screenshot");
     }
 }

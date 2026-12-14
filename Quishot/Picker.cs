@@ -132,7 +132,10 @@ internal sealed class Picker : Window
 
     public BitmapSource Crop(RectI rect)
     {
-        var bitmap = new CroppedBitmap(Frozen, new Int32Rect(rect.X - origin.X, rect.Y - origin.Y, rect.Width, rect.Height));
+        // A CroppedBitmap retains its entire source. Keep just the selected
+        // pixels when the screenshot outlives the picker or becomes a pin.
+        var crop = new CroppedBitmap(Frozen, new Int32Rect(rect.X - origin.X, rect.Y - origin.Y, rect.Width, rect.Height));
+        var bitmap = new WriteableBitmap(crop);
         bitmap.Freeze();
         return bitmap;
     }

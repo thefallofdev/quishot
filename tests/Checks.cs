@@ -191,9 +191,13 @@ internal static partial class Checks
         Assert(quick.Index == QuickMenu.Actions(false).Count - 1 && QuickMenu.Actions(false)[quick.Index] == QuickMenu.SettingsItem,
             "Wheel wraps to the separate Settings row");
         quick.Wheel(120);
-        Assert(QuickMenu.Actions(false)[quick.Index].Title == "Copy text", "Copy text remains above Settings");
+        Assert(QuickMenu.Actions(false)[quick.Index].Action == Command.PinLast, "Pin last screenshot above Settings");
+        quick.Wheel(120);
+        Assert(QuickMenu.Actions(false)[quick.Index].Action == Command.EditLast, "Edit last screenshot above Pin");
+        quick.Wheel(120);
+        Assert(QuickMenu.Actions(false)[quick.Index].Action == Command.Text, "Copy text above Edit");
         quick.Close();
-        var toast = new Feedback("Screenshot copied", () => { }, () => { }, () => { }, () => { });
+        var toast = new Feedback("Screenshot copied", () => { }, () => { }, () => { }, () => { }, () => { });
         toast.Present(screen);
         await Proof(toast, "feedback");
         toast.Close();
@@ -245,6 +249,7 @@ internal static partial class Checks
         if (args.Contains("--region-lifetime")) { await Package(regionLifetime: true); return; }
         if (args.Contains("--app-picker")) { await Package(appPicker: true); return; }
         if (args.Contains("--popup")) { await Package(popup: true); return; }
+        if (args.Contains("--pins")) { await Package(pins: true); return; }
         if (args.Contains("--sources")) { await Sources(); return; }
         var window = Fixture();
         await Task.Delay(450);

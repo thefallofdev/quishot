@@ -57,7 +57,7 @@ internal sealed class Preferences : PanelWindow
     private readonly Hotkeys hotkeys;
     private readonly TextBlock message = Label("", 12, Muted);
     private Command? listening;
-    private static readonly string[] titles = ["Quick menu", "Capture region", "Capture window", "Capture screen", "Start / stop recording", "Mark moment", "Copy details for agent", "Copy text from region", "Repeat last region", "Export for agent"];
+    private static readonly string[] titles = ["Quick menu", "Capture region", "Capture window", "Capture screen", "Start / stop recording", "Mark moment", "Copy details for agent", "Copy text from region", "Repeat last region", "Export for agent", "Edit last screenshot", "Pin last screenshot"];
     private readonly Button[] tabs = new Button[3];
     private readonly StackPanel[] pages = [new(), new(), new()];
 
@@ -91,13 +91,14 @@ internal sealed class Preferences : PanelWindow
         {
             var button = Button("", "Change shortcut for " + titles[(int)key], () => Listen(key), 151);
             button.FontSize = 12;
+            button.MinHeight = 26;
             button.Background = Ink;
             buttons.Add(key, button);
             var row = Opposite(Label(titles[(int)key]), button);
-            row.Height = 34;
+            row.Height = 29;
             shortcuts.Children.Add(row);
         }
-        message.Height = 32;
+        message.Height = 25;
         shortcuts.Children.Add(message);
         var content = pages[0];
         var mics = Recording.Mics();
