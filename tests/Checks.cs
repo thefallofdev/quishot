@@ -293,7 +293,12 @@ internal static partial class Checks
             foreach (var subject in new[] { target, region })
             {
                 var path = Path.Combine(Dir, subject.Scope + ".mp4");
-                File.Delete(path); using var video = new Recording(subject, path, false, null);
+                // These fixtures use fixed names. Clear both test outputs so a
+                // repeat run exercises the same create-only path as a new capture.
+                File.Delete(path);
+                var brief = Path.ChangeExtension(path, ".txt");
+                File.Delete(brief);
+                using var video = new Recording(subject, path, false, null);
                 await video.Start();
                 await Task.Delay(750);
                 Console.WriteLine("cursor " + Forms.Cursor.Position); await video.MarkAsync();
@@ -302,6 +307,7 @@ internal static partial class Checks
                 await video.Finished.WaitAsync(TimeSpan.FromSeconds(10));
                 var output = video.Output;
                 output.SaveBrief();
+                Assert(File.ReadAllText(brief) == output.Brief(), "Saved brief matches this recording");
                 Console.WriteLine(output.Brief());
                 Assert(File.Exists(output.Marks!.Single().Path), "Marked PNG");
                 Probe(path, false);
