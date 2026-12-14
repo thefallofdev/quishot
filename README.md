@@ -12,10 +12,14 @@
 <p align="center">
   <a href="https://github.com/thefallofdev/quishot/releases/latest/download/QuishotSetup.exe"><strong>Download for Windows</strong></a> ·
   <a href="#install">CLI install</a> ·
+  <a href="https://github.com/thefallofdev/quishot/releases/download/v0.6.0/Quishot-Demo.mp4">Download 20-second demo (MP4)</a> ·
   <a href="#screenshots">Screenshots</a>
 </p>
 
-![Quishot capture bar with Region, Window, App and Screen](docs/screenshots/capture.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/capture.png">
+  <img src="docs/demo.webp" alt="Quishot demo showing the quick menu, window capture, annotations, pinning, smooth pointer, and a recording exported with marked frames and timestamps.">
+</picture>
 
 ## Install
 
