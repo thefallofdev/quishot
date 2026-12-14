@@ -104,7 +104,7 @@ internal static partial class Checks
         await Drag(Forms.Cursor.Position, Forms.Cursor.Position);
     }
 
-    private static async Task Package(bool demoOnly = false, bool workflows = false, bool regionLifetime = false)
+    private static async Task Package(bool demoOnly = false, bool workflows = false, bool regionLifetime = false, bool appPicker = false)
     {
         if (Process.GetProcessesByName("Quishot").Length > 0) throw new Exception("Exit any running Quishot before the interactive test.");
         var prefs = new Settings { Edit = true, Folder = Path.Combine(Settings.Root, "shots") };
@@ -117,10 +117,10 @@ internal static partial class Checks
             prefs.Folder = Path.Combine(Settings.Root, "workflow-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(prefs.Folder);
         }
-        if (regionLifetime)
+        if (regionLifetime || appPicker)
         {
             prefs.Edit = false;
-            prefs.Folder = Path.Combine(Settings.Root, "regions-" + Guid.NewGuid().ToString("N"));
+            prefs.Folder = Path.Combine(Settings.Root, (appPicker ? "apps-" : "regions-") + Guid.NewGuid().ToString("N"));
         }
         prefs.Save();
         var original = Forms.Cursor.Position;
@@ -159,6 +159,7 @@ internal static partial class Checks
             File.WriteAllBytes(Path.Combine(Dir, "live.png"), Capture.Png(Native.Pixels(rect)));
             await Drag(new PointI(canvas.X + 100, canvas.Y + 100), new PointI(canvas.X + 100, canvas.Y + 100)); Forms.Cursor.Position = center;
             if (workflows) { await ReviewChecks(fixture, center, prefs.Folder); return; }
+            if (appPicker) { await AppPickerChecks(fixture, bar, center); return; }
             await CheckDismissal(center);
             await Quick(1);
             await WaitFor("Select Window");

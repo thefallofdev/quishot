@@ -182,8 +182,8 @@ internal sealed class Preferences : PanelWindow
         AddToggle(capture, "Privacy mode", "Review screenshots and text before saving or copying.",
             prefs.Privacy, value => { prefs.Privacy = value; ApplyPrivacy(value); });
         capture.Children.Add(Rule());
-        capture.Children.Add(Section("Window picker"));
-        AddToggle(capture, "Highlight windows", "Dim the desktop and outline the window under the pointer.",
+        capture.Children.Add(Section("Window and App"));
+        AddToggle(capture, "Highlight windows", "Hover to select. In App, press Tab for the list. Turn off to open the list directly in App.",
             prefs.HighlightWindows, value => prefs.HighlightWindows = value);
         capture.Children.Add(Rule());
         capture.Children.Add(Section("Agent export"));

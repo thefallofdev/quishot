@@ -91,6 +91,21 @@ internal static partial class Checks
 
     private static async Task UIProof()
     {
+        var logHome = Path.Combine(Settings.Root, Guid.NewGuid().ToString("N"));
+        var log = new SessionLog(logHome, true);
+        try { throw new InvalidOperationException("Private fixture content"); }
+        catch (Exception error) { log.Fault(error); }
+        var next = new SessionLog(logHome, false);
+        var previous = File.ReadAllText(Path.Combine(logHome, "session.previous.log"));
+        Assert(previous.Contains("unhandled InvalidOperationException") && !previous.Contains("Private fixture content") &&
+            File.ReadAllText(Path.Combine(logHome, "session.log")).Contains("no completed exit"),
+            "An incomplete session is flagged and exception messages are omitted");
+        next.Write("exit-complete code=0");
+        _ = new SessionLog(logHome, true);
+        Assert(!File.ReadAllText(Path.Combine(logHome, "session.log")).Contains("no completed exit")
+            && Directory.GetFiles(logHome).Length == 2, "Only two sessions retained and normal exit recognized");
+        _ = new SessionLog(Path.Combine(logHome, "session.log"), false);
+
         var path = @"Software\QuishotTest-" + Guid.NewGuid().ToString("N");
         try
         {
@@ -224,6 +239,7 @@ internal static partial class Checks
         if (args.Contains("--package-demo")) { await Package(demoOnly: true); return; }
         if (args.Contains("--workflows")) { await Package(workflows: true); return; }
         if (args.Contains("--region-lifetime")) { await Package(regionLifetime: true); return; }
+        if (args.Contains("--app-picker")) { await Package(appPicker: true); return; }
         if (args.Contains("--sources")) { await Sources(); return; }
         var window = Fixture();
         await Task.Delay(450);

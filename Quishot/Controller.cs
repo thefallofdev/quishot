@@ -5,6 +5,7 @@ namespace Quishot;
 internal sealed class Controller : IDisposable
 {
     private readonly Settings prefs;
+    private readonly SessionLog log;
     private readonly CaptureBar bar;
     private readonly Hotkeys hotkeys;
     private readonly Forms.NotifyIcon tray;
@@ -23,9 +24,10 @@ internal sealed class Controller : IDisposable
     private static string Displays => string.Join("|", Forms.Screen.AllScreens
         .OrderBy(s => s.DeviceName).Select(s => $"{s.DeviceName} {s.Bounds}"));
 
-    public Controller(Settings prefs)
+    public Controller(Settings prefs, SessionLog log)
     {
         this.prefs = prefs;
+        this.log = log;
         bar = new CaptureBar(prefs);
         hotkeys = new Hotkeys(bar, prefs);
         hotkeys.Invoked += Handle;
@@ -59,7 +61,7 @@ internal sealed class Controller : IDisposable
                 case TrayAction.Brief: CopyBrief(); break;
                 case TrayAction.Files: Folder(); break;
                 case TrayAction.Settings: Options(); break;
-                case TrayAction.Quit: Quit(); break;
+                case TrayAction.Quit: Quit("tray"); break;
             }
         };
         trayMenu.ShowAt(Forms.Cursor.Position);
@@ -83,7 +85,7 @@ internal sealed class Controller : IDisposable
         if (busy || recording != null || quitting || menu != null) return;
         if (settings != null) { settings.Activate(); return; }
         bar.Hide();
-        settings = new Preferences(prefs, hotkeys, Quit, () => region = null);
+        settings = new Preferences(prefs, hotkeys, () => Quit("settings"), () => region = null);
         settings.Closed += (_, _) => { settings = null; TrayLabel(); if (!quitting) Open(); };
         settings.Present(Here);
     }
@@ -220,6 +222,24 @@ internal sealed class Controller : IDisposable
         else Open();
     }
 
+    private Target? PickApp()
+    {
+        if (prefs.HighlightWindows)
+        {
+            var picker = new Picker(Scope.App);
+            if (picker.ShowDialog() != true) return null;
+            Native.DwmFlush();
+            if (!picker.AppListRequested) return picker.Chosen;
+        }
+
+        // Enumerate only after the overlay has closed, and only on demand.
+        var apps = QuickMenu.Apps();
+        if (apps.Count == 0) { Notice("No app windows are available."); return null; }
+        menu = new QuickMenu(apps, 0, true);
+        try { return menu.Pick()?.Target; }
+        finally { menu = null; }
+    }
+
     private async void Begin(Scope scope, bool video, bool immediateScreen, bool textOnly = false, RectI? repeat = null)
     {
         if (busy || recording != null || quitting) return;
@@ -236,12 +256,7 @@ internal sealed class Controller : IDisposable
             if (repeat is RectI bounds) target = new Target(Scope.Region, bounds);
             else if (scope == Scope.App)
             {
-                var apps = QuickMenu.Apps();
-                if (apps.Count == 0) { Notice("No app windows are available."); return; }
-                menu = new QuickMenu(apps, 0, true);
-                Target? selected;
-                try { selected = menu.Pick()?.Target; }
-                finally { menu = null; }
+                var selected = PickApp();
                 if (selected == null) return;
                 if (Native.IsIconic(selected.Handle))
                 {
@@ -371,8 +386,9 @@ internal sealed class Controller : IDisposable
         catch (Exception e) { Error(e); }
     }
 
-    private void Quit()
+    private void Quit(string source)
     {
+        log.Write($"quit-requested {source}");
         quitting = true;
         bar.Quitting = true;
         if (recording != null) recording.Stop();

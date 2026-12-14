@@ -34,7 +34,9 @@ If recording components are missing, install the [Microsoft Visual C++ x64 runti
 
 Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. **Esc** cancels. Right-click the **Q** beside the clock for Settings and recent capture actions.
 
-Choose **Region** to drag a selection or **Screen** for the display under the pointer. **Window** highlights the frontmost window as you hover. **App** lists windows, including those behind other apps. **Repeat last region** takes a fresh screenshot of the same area until you quit or change displays.
+Choose **Region** to drag a selection or **Screen** for the display under the pointer. **Repeat last region** takes a fresh screenshot of the same area until you quit or change displays.
+
+**Window** and **[App](docs/screenshots/app-hover.png)** highlight the window under your pointer. Click to capture it. In **App**, press **Tab** to [choose from a list](docs/screenshots/apps.png), including windows behind other apps. Turn off **Settings → Capture → Highlight windows** to open the App list directly. Window always uses point-and-click selection.
 
 - **Screenshots** copy immediately. Turn on **Edit after capture** to left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. Select a swatch to use a fixed color. **Enter** saves and copies your edits. The original may remain in clipboard history.
 - **Privacy mode** opens screenshots and text selections on the Cover tool before anything is saved or copied. Drag to hide sensitive pixels, then press **Enter** to confirm or **Esc** to discard. Redaction is manual. Video and marked frames are separate and receive no redaction.
@@ -61,9 +63,9 @@ Files stay in **Pictures → Quishot** by default. Quishot never uploads them. I
 
 ## Screenshots
 
-| Quick menu | App picker | Region selection |
+| Quick menu | App hover | Region selection |
 | --- | --- | --- |
-| [![Copy text in the quick menu](docs/screenshots/quick-menu.png)](docs/screenshots/quick-menu.png) | [![Choose an app](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Select a region](docs/screenshots/region.png)](docs/screenshots/region.png) |
+| [![Copy text in the quick menu](docs/screenshots/quick-menu.png)](docs/screenshots/quick-menu.png) | [![Hover to select an app or press Tab for the list](docs/screenshots/app-hover.png)](docs/screenshots/app-hover.png) | [![Select a region](docs/screenshots/region.png)](docs/screenshots/region.png) |
 | **Editor** | **Recording setup** | **Pointer highlight** |
 | [![Auto contrast for arrows, boxes and numbered steps](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Demo background, smooth pointer and microphone switches](docs/screenshots/record.png)](docs/screenshots/record.png) | [![Adaptive cursor ring in a recorded frame](docs/screenshots/pointer.png)](docs/screenshots/pointer.png) |
 | **Mark a moment** | **Agent handoff** | **Settings** |

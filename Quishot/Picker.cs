@@ -19,15 +19,17 @@ internal sealed class Picker : Window
     private readonly Border badge;
     private PointI? start;
     private Target? hovered;
+    private bool PicksWindow => scope is Scope.Window or Scope.App;
+    public bool AppListRequested { get; private set; }
     public Target? Chosen { get; private set; }
     public BitmapSource Frozen { get; }
 
-    private static List<(Target, string)> VisibleWindows()
+    private static List<(Target, string)> VisibleWindows(Scope scope)
     {
         var order = Native.WindowOrder();
         return Recorder.GetWindows().Where(w => w.Pid != Environment.ProcessId && !Native.IsIconic(w.Handle))
             .OrderBy(w => order.GetValueOrDefault(w.Handle, int.MaxValue))
-            .Select(w => (new Target(Scope.Window, Native.Frame(w.Handle), w.Handle), w.Title)).ToList();
+            .Select(w => (new Target(scope, Native.Frame(w.Handle), w.Handle), w.Title)).ToList();
     }
 
     public Picker(Scope scope, bool textOnly = false, bool highlightWindows = true,
@@ -35,12 +37,12 @@ internal sealed class Picker : Window
     {
         this.scope = scope;
         this.textOnly = textOnly;
-        highlight = scope == Scope.Window && highlightWindows;
+        highlight = PicksWindow && highlightWindows;
         Title = "Select " + scope;
         origin = desktop.Location;
-        if (scope == Scope.Window)
+        if (PicksWindow)
         {
-            windows = candidates ?? VisibleWindows();
+            windows = candidates ?? VisibleWindows(scope);
             if (highlight)
             {
                 outline.BorderBrush = Color("#F2E8E2FF");
@@ -60,6 +62,9 @@ internal sealed class Picker : Window
         Cursor = scope == Scope.Region ? Cursors.Cross : Cursors.Hand;
         var image = new Image { Source = Frozen, Stretch = Stretch.Fill };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
+        // Keep the controls visible even when the window title needs ellipsis.
+        var shortcut = Label(scope == Scope.App ? "    ·    Tab for app list    ·    Esc to cancel" : "     ·     Esc to cancel", 13, White, true);
+        DockPanel.SetDock(shortcut, Dock.Right);
         badge = new Border
         {
             Background = Color("#F5242429"),
@@ -67,7 +72,7 @@ internal sealed class Picker : Window
             BorderBrush = Hairline,
             BorderThickness = new Thickness(1),
             Padding = new Thickness(13, 7, 13, 7),
-            Child = hint,
+            Child = new DockPanel { Children = { shortcut, hint } },
             MaxWidth = 430
         };
         edge.Visibility = Visibility.Collapsed;
@@ -96,7 +101,16 @@ internal sealed class Picker : Window
             else { start = null; Update(); }
         };
         MouseRightButtonDown += (_, _) => Close();
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) { e.Handled = true; Close(); }
+            else if (e.Key == Key.Tab && scope == Scope.App && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                e.Handled = true;
+                AppListRequested = true;
+                DialogResult = true;
+            }
+        };
         Deactivated += Dismiss;
         Closing += (_, _) => Deactivated -= Dismiss;
     }
@@ -128,7 +142,7 @@ internal sealed class Picker : Window
         var p = Forms.Cursor.Position;
         var before = hovered;
         string text;
-        if (scope == Scope.Window)
+        if (PicksWindow)
         {
             var match = windows.FirstOrDefault(item => item.Target.Bounds.Contains(p));
             hovered = match.Target;
@@ -152,7 +166,7 @@ internal sealed class Picker : Window
         var screen = new Rect(0, 0, desktop.Width / dpi, desktop.Height / dpi);
         var selection = hovered?.Bounds ?? RectI.Empty;
         var area = new Rect((selection.X - origin.X) / dpi, (selection.Y - origin.Y) / dpi, selection.Width / dpi, selection.Height / dpi);
-        if (scope != Scope.Window || before != hovered || shade.Data == null)
+        if (!PicksWindow || before != hovered || shade.Data == null)
         {
             double radius = highlight ? 11 : 0;
             shade.Data = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(screen),
@@ -174,7 +188,7 @@ internal sealed class Picker : Window
                     { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
             }
         }
-        hint.Text = text + "     ·     Esc to cancel";
+        hint.Text = text;
         badge.Measure(new Size(430, 80));
         var display = Forms.Screen.FromPoint(p).Bounds;
         var x = Math.Clamp((p.X - origin.X) / dpi + 18, (display.Left - origin.X) / dpi + 8, (display.Right - origin.X) / dpi - badge.DesiredSize.Width - 8);

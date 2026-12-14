@@ -101,7 +101,7 @@ internal sealed class CaptureBar : PanelWindow
             var drawing = (ScopeDrawing)((StackPanel)choice.Content).Children[0];
             drawing.Selected = selected;
             drawing.InvalidateVisual();
-            choice.ToolTip = (Scope)i == Scope.App ? "Choose an open app window" :
+            choice.ToolTip = (Scope)i == Scope.App ? (prefs.HighlightWindows ? "Click a window or press Tab for the app list" : "Choose from the app list") :
                 recording ? $"Record {(Scope)i}" : $"{(Scope)i}   {prefs.Keys[Enum.Parse<Command>(((Scope)i).ToString())]}";
         }
         action.ToolTip = recording ? $"Start or stop   {prefs.Keys[Command.Record]}" : $"Capture {Current.ToString().ToLowerInvariant()}   Enter";

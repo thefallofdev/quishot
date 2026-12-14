@@ -256,13 +256,16 @@ internal static partial class Checks
             Forms.Cursor.Position = new PointI(rect.Left + 690, rect.Top + 315);
             await Task.Delay(220);
             if (WindowFromPoint(Forms.Cursor.Position) != handle) throw new Exception("Sample window obscured");
-            var target = new Target(Scope.Window, Native.Frame(handle), handle);
-            var picker = new Picker(Scope.Window, candidates: [(target, "Alpine dusk")]);
-            TextOptions.SetTextFormattingMode(picker, TextFormattingMode.Ideal);
-            picker.Show();
-            await Task.Delay(250);
-            SaveShot("window", PickerImage(picker, rect));
-            picker.Close();
+            foreach (var scope in new[] { Scope.Window, Scope.App })
+            {
+                var target = new Target(scope, Native.Frame(handle), handle);
+                var picker = new Picker(scope, candidates: [(target, "Alpine dusk")]);
+                TextOptions.SetTextFormattingMode(picker, TextFormattingMode.Ideal);
+                picker.Show();
+                await Task.Delay(250);
+                SaveShot(scope == Scope.App ? "app-hover" : "window", PickerImage(picker, rect));
+                picker.Close();
+            }
         }
         finally { view.Close(); }
     }
