@@ -104,7 +104,7 @@ internal static partial class Checks
         await Drag(Forms.Cursor.Position, Forms.Cursor.Position);
     }
 
-    private static async Task Package(bool demoOnly = false, bool workflows = false)
+    private static async Task Package(bool demoOnly = false, bool workflows = false, bool regionLifetime = false)
     {
         if (Process.GetProcessesByName("Quishot").Length > 0) throw new Exception("Exit any running Quishot before the interactive test.");
         var prefs = new Settings { Edit = true, Folder = Path.Combine(Settings.Root, "shots") };
@@ -117,6 +117,11 @@ internal static partial class Checks
             prefs.Folder = Path.Combine(Settings.Root, "workflow-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(prefs.Folder);
         }
+        if (regionLifetime)
+        {
+            prefs.Edit = false;
+            prefs.Folder = Path.Combine(Settings.Root, "regions-" + Guid.NewGuid().ToString("N"));
+        }
         prefs.Save();
         var original = Forms.Cursor.Position;
         var clipboard = Clipboard.GetDataObject();
@@ -128,16 +133,25 @@ internal static partial class Checks
         var fixture = Fixture();
         fixtureHandle = new WindowInteropHelper(fixture).Handle;
         var area = Forms.Screen.FromPoint(original).WorkingArea;
+        if (regionLifetime)
+        {
+            area = Forms.Screen.PrimaryScreen!.WorkingArea;
+            fixture.Width = 1320;
+            fixture.Height = 780;
+        }
         Native.Place(fixture, area);
         fixture.Activate();
         await Task.Delay(300);
         var canvas = Native.Frame(fixtureHandle);
         var center = new PointI(canvas.X + 400, canvas.Y + 250);
         Forms.Cursor.Position = center;
-        child = Process.Start(new ProcessStartInfo(Path.GetFullPath("artifacts/Quishot/Quishot.exe")) { UseShellExecute = false })!;
+        var launch = new ProcessStartInfo(Path.GetFullPath("artifacts/Quishot/Quishot.exe")) { UseShellExecute = false };
+        if (regionLifetime) launch.ArgumentList.Add("--tray");
+        child = Process.Start(launch)!;
         Console.WriteLine($"Started {child.StartInfo.FileName}, PID {child.Id}");
         try
         {
+            if (regionLifetime) { await RegionLifetime(canvas, prefs.Folder); return; }
             var bar = await WaitFor("Quishot");
             VerifyTaskbarIcon(bar);
             if (demoOnly) { await PackagedDemo(bar, center); return; }

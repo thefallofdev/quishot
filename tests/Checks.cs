@@ -223,6 +223,7 @@ internal static partial class Checks
         if (args.Contains("--package")) { await Package(); return; }
         if (args.Contains("--package-demo")) { await Package(demoOnly: true); return; }
         if (args.Contains("--workflows")) { await Package(workflows: true); return; }
+        if (args.Contains("--region-lifetime")) { await Package(regionLifetime: true); return; }
         if (args.Contains("--sources")) { await Sources(); return; }
         var window = Fixture();
         await Task.Delay(450);
