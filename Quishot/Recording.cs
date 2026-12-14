@@ -15,7 +15,8 @@ internal sealed class Recording : IDisposable
     private readonly TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DispatcherTimer tracker = new() { Interval = TimeSpan.FromMilliseconds(16) };
     private PointI? lastOffset;
-    private bool stopping;
+    private Action? afterFrame;
+    private bool stopping, marking;
     public Capture Output { get; }
     public Task Finished => finished.Task;
     public TimeSpan Elapsed => watch.Elapsed;
@@ -111,6 +112,10 @@ internal sealed class Recording : IDisposable
             finished.TrySetException(error);
         };
         recorder.OnRecordingComplete += (_, _) => finished.TrySetResult();
+        // TakeSnapshot draws the overlays again with the encoder's graphics
+        // context. Run it between frames so the two draws can't race and
+        // stretch the cursor highlight across the entire marked image.
+        recorder.OnFrameRecorded += (_, _) => Interlocked.Exchange(ref afterFrame, null)?.Invoke();
         if (voice) recorder.OnAudioPacketRecorded += (_, e) => Peak = e.AudioData?.Gain ?? 0;
         tracker.Tick += (_, _) => Follow(Forms.Cursor.Position);
     }
@@ -140,17 +145,34 @@ internal sealed class Recording : IDisposable
         stopping = true;
         tracker.Stop();
         watch.Stop();
-        if (!Finished.IsCompleted) recorder.Stop();
+        if (!marking && !Finished.IsCompleted) recorder.Stop();
     }
 
-    public void Mark()
+    public async Task MarkAsync()
     {
-        if (stopping || Finished.IsCompleted) return;
+        if (stopping || marking || Finished.IsCompleted) return;
         var moments = Output.Marks!;
         var png = Path.Combine(Path.GetDirectoryName(Output.Path)!, Path.GetFileNameWithoutExtension(Output.Path) + $" - {moments.Count + 1:00}.png");
         var time = Elapsed;
-        if (!recorder.TakeSnapshot(png)) throw new IOException("Could not save that frame. Try again in a moment.");
-        moments.Add(new Moment(time, png));
+        var saved = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        marking = true;
+        try
+        {
+            Interlocked.Exchange(ref afterFrame, () =>
+            {
+                try { saved.TrySetResult(recorder.TakeSnapshot(png)); }
+                catch (Exception ex) { saved.TrySetException(ex); }
+            });
+            if (await Task.WhenAny(saved.Task, Finished).WaitAsync(TimeSpan.FromSeconds(5)) != saved.Task || !await saved.Task)
+                throw new IOException("Could not save that frame. Try again in a moment.");
+            moments.Add(new Moment(time, png));
+        }
+        finally
+        {
+            Interlocked.Exchange(ref afterFrame, null);
+            marking = false;
+            if (stopping && !Finished.IsCompleted) recorder.Stop();
+        }
     }
 
     private static string HaloImage()

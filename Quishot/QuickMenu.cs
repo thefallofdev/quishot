@@ -30,6 +30,7 @@ internal sealed class QuickMenu : PanelWindow
                 choices.Add(new Choice(scope.ToString(), scope.ToString(),
                     scope == Scope.Region ? video ? "Record" : "Screenshot" : null, scope, video));
         choices.Add(new("Capture bar", "settings"));
+        choices.Add(new("Copy text", "text"));
         return choices;
     }
 
@@ -89,7 +90,15 @@ internal sealed class QuickMenu : PanelWindow
             }
             e.Handled = true;
         };
-        Deactivated += (_, _) => { if (IsVisible && Result == null) Close(); };
+        // WPF can send Deactivated while Close is still unwinding the modal
+        // window. Detach first so Escape and right-click cannot close twice.
+        Deactivated += Dismiss;
+        Closing += (_, _) => Deactivated -= Dismiss;
+    }
+
+    private void Dismiss(object? sender, EventArgs e)
+    {
+        if (IsVisible && Result == null) Close();
     }
 
     public Choice? Pick()
@@ -101,7 +110,7 @@ internal sealed class QuickMenu : PanelWindow
         var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         int w = (int)Math.Round(Width * dpi), h = (int)Math.Round(Height * dpi);
         var rowTop = apps ? 39 + (Index - first) * 49 + 24 :
-            8 + choices.Take(Index + 1).Count(x => x.Section != null) * 30 + Index * 33 + 16;
+            8 + choices.Take(Index + 1).Sum(x => (x.Section != null ? 30 : 0) + (x.Icon == "settings" ? 9 : 0)) + Index * 33 + 16;
         var x = Math.Clamp(anchor.X - (int)(w * .54), area.Left - Shadow, Math.Max(area.Left, area.Right - w + Shadow));
         var y = Math.Clamp(anchor.Y - (int)((Shadow + rowTop) * dpi), area.Top - Shadow, Math.Max(area.Top, area.Bottom - h + Shadow));
         Native.SetWindowPos(hwnd, -1, x, y, w, h, 0x10);

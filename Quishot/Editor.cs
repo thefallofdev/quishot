@@ -151,20 +151,50 @@ internal sealed class Markup : FrameworkElement
 internal sealed class Editor : PanelWindow
 {
     internal Markup Canvas { get; }
+    private readonly TextBlock hint = Label("", 12, Muted);
+    private readonly Button copyText;
+    private CancellationTokenSource? reading;
+    public bool TextCopied { get; private set; }
+
+    internal async void CopyText()
+    {
+        if (reading != null || !IsVisible) return;
+        using var request = new CancellationTokenSource();
+        reading = request;
+        copyText.IsEnabled = false;
+        hint.Text = "Reading text…";
+        try
+        {
+            // Only read visible pixels. Covered text must never be extracted
+            // from the original bitmap behind the annotations.
+            var message = await ScreenText.CopyAsync(Canvas.Flatten(), request.Token);
+            if (!request.IsCancellationRequested)
+            {
+                hint.Text = message;
+                TextCopied |= message == ScreenText.Copied;
+            }
+        }
+        finally
+        {
+            copyText.IsEnabled = true;
+            reading = null;
+        }
+    }
+
     public Editor(BitmapSource image, RectI area)
         : base("Edit screenshot", Math.Min(Math.Max(680, image.PixelWidth + 34), Math.Min(1120, area.Width * .8)),
-            Math.Min(Math.Max(320, image.PixelHeight + 104), Math.Min(820, area.Height * .79)))
+            Math.Min(Math.Max(320, image.PixelHeight + 120), Math.Min(820, area.Height * .79)), taskbar: true)
     {
         Canvas = new Markup(image);
         var tools = Row();
         var buttons = new List<Button>();
         string[] names = ["arrow", "box", "pen", "step", "hide"];
         string[] titles = ["Arrow · Left drag", "Rectangle · Right drag anytime", "Freehand", "Numbered step", "Cover area · Original was already copied"];
-        var hint = Label("", 12, Muted);
+        void ShowHint() => hint.Text = $"Left {(Canvas.Tool == Tool.Step ? "click" : "drag")}   {Canvas.Tool}       ·       Right drag   Box";
         void Choose(Tool tool)
         {
             Canvas.Tool = tool;
-            hint.Text = $"Left {(tool == Tool.Step ? "click" : "drag")}   {tool}       ·       Right drag   Box";
+            ShowHint();
             for (int i = 0; i < buttons.Count; i++)
             {
                 buttons[i].Background = i == (int)tool ? Active : Brushes.Transparent;
@@ -196,15 +226,25 @@ internal sealed class Editor : PanelWindow
         var undo = IconButton("undo", "Undo   Ctrl + Z", Canvas.Undo);
         var redo = IconButton("redo", "Redo   Ctrl + Y", Canvas.Redo);
         undo.IsEnabled = redo.IsEnabled = false;
-        Canvas.Changed += () => { undo.IsEnabled = Canvas.CanUndo; redo.IsEnabled = Canvas.CanRedo; };
+        Canvas.Changed += () =>
+        {
+            reading?.Cancel();
+            ShowHint();
+            undo.IsEnabled = Canvas.CanUndo;
+            redo.IsEnabled = Canvas.CanRedo;
+        };
+        Closed += (_, _) => reading?.Cancel();
         var left = Row(Surface(tools), Gap(9), colors, Gap(9), new Border { Width = 1, Height = 17, Background = Hairline }, Gap(9), undo, redo);
         var right = Row(Button("Cancel", "Keep original", Close), Gap(9), Button("Copy & save", "Copy and save changes   Enter", () => DialogResult = true, 111, true));
         var top = Opposite(left, right);
         top.Margin = new Thickness(0, 0, 0, 14);
         DockPanel.SetDock(top, Dock.Top);
         var view = new Viewbox { Stretch = Stretch.Uniform, Child = Canvas, ClipToBounds = true };
-        var footer = Opposite(hint, Label($"{image.PixelWidth} × {image.PixelHeight}", 12, Muted));
-        footer.Margin = new Thickness(2, 10, 2, 0);
+        copyText = Button(Row(Icon("text", 16), Gap(6), "Copy text".AsLabel()), "Copy text from this screenshot", CopyText);
+        copyText.Foreground = White;
+        var footer = Opposite(hint, Row(Label($"{image.PixelWidth} × {image.PixelHeight}", 12, Muted),
+            Gap(12), new Border { Width = 1, Height = 14, Background = Hairline }, Gap(7), copyText));
+        footer.Margin = new Thickness(2, 7, 0, -6);
         DockPanel.SetDock(footer, Dock.Bottom);
         Body.Child = new DockPanel { Margin = new Thickness(15), Children = { top, footer, Surface(view, 9, 7) } };
         PreviewKeyDown += (_, e) =>

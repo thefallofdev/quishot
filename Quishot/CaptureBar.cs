@@ -14,7 +14,7 @@ internal sealed class CaptureBar : PanelWindow
     public event Action<Scope, bool>? Requested;
     public event Action? OpenSettings, OpenFolder, CopyBrief;
 
-    public CaptureBar(Settings prefs) : base("Quishot", 414, 220)
+    public CaptureBar(Settings prefs) : base("Quishot", 414, 220, taskbar: true)
     {
         this.prefs = prefs;
         shot = Button(Row(Icon("camera"), Gap(7), "Screenshot".AsLabel()), "Screenshot", () => Mode(false), 116);

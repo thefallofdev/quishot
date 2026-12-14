@@ -35,6 +35,7 @@ If recording components are missing, install the [Microsoft Visual C++ x64 runti
 Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. No need to move the pointer. Choose a region, click a visible window, pick an app from a list, or capture the display under the pointer. **Esc** cancels.
 
 - **Screenshots** copy immediately. Turn on **Edit after capture** to left-drag an arrow or right-drag a box. **Enter** saves and copies your edits. The original may remain in clipboard history.
+- **[Copy text](docs/screenshots/copy-text.png)** runs locally with Windows OCR. Press **Ctrl + Shift + 2** and drag around text to copy it without saving a file. You can also choose Copy text in the quick menu, editor or screenshot confirmation. Check the result before pasting code.
 - **Recordings** highlight the pointer. Turn on **Microphone** for narration. Open the same quick menu to mark a moment or stop. Each mark saves a still frame and a timestamp.
 - **For agent** copies the latest local path and marked moments. Attach the files for agents without access to your PC.
 
@@ -45,6 +46,7 @@ Quishot saves PNGs and MP4s in **Pictures → Quishot** and never uploads them. 
 
 | Ctrl + Shift + | Action |
 | --- | --- |
+| 2 | Copy text from a region |
 | 3 | Quick menu |
 | 4 / 5 / 6 | Capture region / window / screen |
 | 7 | Start or stop recording |
@@ -57,7 +59,7 @@ Quishot saves PNGs and MP4s in **Pictures → Quishot** and never uploads them. 
 
 | Quick menu | App picker | Region selection |
 | --- | --- | --- |
-| [![Quick menu](docs/screenshots/quick-menu.png)](docs/screenshots/quick-menu.png) | [![Choose an app](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Select a region](docs/screenshots/region.png)](docs/screenshots/region.png) |
+| [![Copy text in the quick menu](docs/screenshots/quick-menu.png)](docs/screenshots/quick-menu.png) | [![Choose an app](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Select a region](docs/screenshots/region.png)](docs/screenshots/region.png) |
 | **Editor** | **Recording setup** | **Pointer highlight** |
 | [![Editor with arrows, boxes and numbered steps](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Microphone and window recording](docs/screenshots/record.png)](docs/screenshots/record.png) | [![Cursor in a recorded frame](docs/screenshots/pointer.png)](docs/screenshots/pointer.png) |
 | **Mark a moment** | **Agent handoff** | **Settings** |

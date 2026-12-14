@@ -7,6 +7,7 @@ internal sealed class Picker : Window
 {
     private readonly RectI desktop = Forms.SystemInformation.VirtualScreen;
     private readonly Scope scope;
+    private readonly bool textOnly;
     private readonly PointI origin;
     private readonly List<(Target Target, string Name)> windows = [];
     private readonly System.Windows.Shapes.Path shade = new() { Fill = Color("#75090910") };
@@ -18,9 +19,10 @@ internal sealed class Picker : Window
     public Target? Chosen { get; private set; }
     public BitmapSource Frozen { get; }
 
-    public Picker(Scope scope)
+    public Picker(Scope scope, bool textOnly = false)
     {
         this.scope = scope;
+        this.textOnly = textOnly;
         Title = "Select " + scope;
         origin = desktop.Location;
         if (scope == Scope.Window)
@@ -73,7 +75,13 @@ internal sealed class Picker : Window
         };
         MouseRightButtonDown += (_, _) => Close();
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
-        Deactivated += (_, _) => { if (IsVisible && Chosen == null) Close(); };
+        Deactivated += Dismiss;
+        Closing += (_, _) => Deactivated -= Dismiss;
+    }
+
+    private void Dismiss(object? sender, EventArgs e)
+    {
+        if (IsVisible && Chosen == null) Close();
     }
 
     private void Fit() => Native.SetWindowPos(new WindowInteropHelper(this).Handle, -1, desktop.Left, desktop.Top,
@@ -115,7 +123,7 @@ internal sealed class Picker : Window
             hovered = new Target(Scope.Region, bounds);
             text = $"{bounds.Width} × {bounds.Height}";
         }
-        else { hovered = null; text = "Drag to select a region"; }
+        else { hovered = null; text = textOnly ? "Drag around the text to copy" : "Drag to select a region"; }
         var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
         var screen = new Rect(0, 0, desktop.Width / dpi, desktop.Height / dpi);
         var selection = hovered?.Bounds ?? RectI.Empty;

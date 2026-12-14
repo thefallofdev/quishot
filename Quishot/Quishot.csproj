@@ -11,11 +11,13 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Quishot.ico</ApplicationIcon>
     <AssemblyName>Quishot</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ScreenRecorderLib" Version="7.0.1" />
     <InternalsVisibleTo Include="Quishot.Tests" />
+    <EmbeddedResource Include="Quishot.ico" LogicalName="Quishot.ico" />
+    <EmbeddedResource Include="../assets/quishot-white.png" LogicalName="Wordmark.png" />
   </ItemGroup>
   <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
     <!-- Mixed-mode C++/CLI needs a physical DLL at runtime. -->

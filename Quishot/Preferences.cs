@@ -57,25 +57,29 @@ internal sealed class Preferences : PanelWindow
     private readonly Hotkeys hotkeys;
     private readonly TextBlock message = Label("", 12, Muted);
     private Command? listening;
-    private static readonly string[] titles = ["Quick menu", "Capture region", "Capture window", "Capture screen", "Start / stop recording", "Mark moment", "Copy details for agent"];
+    private static readonly string[] titles = ["Quick menu", "Capture region", "Capture window", "Capture screen", "Start / stop recording", "Mark moment", "Copy details for agent", "Copy text from region"];
 
-    public Preferences(Settings prefs, Hotkeys hotkeys, Action quit) : base("Quishot settings", 412, 553)
+    public Preferences(Settings prefs, Hotkeys hotkeys, Action quit) : base("Quishot settings", 412, 564, taskbar: true)
     {
         this.prefs = prefs;
         this.hotkeys = hotkeys;
         var content = new StackPanel { Margin = new Thickness(19, 13, 19, 15) };
         Body.Child = content;
-        var title = Opposite(Label("Settings", 17, White, true), IconButton("close", "Close settings", Close));
+        var logo = new Image { Source = Branding.Wordmark, Width = 95, Stretch = Stretch.Uniform };
+        System.Windows.Automation.AutomationProperties.SetName(logo, "Quishot");
+        RenderOptions.SetBitmapScalingMode(logo, BitmapScalingMode.HighQuality);
+        var title = Opposite(Row(logo, Gap(13), new Border { Background = Hairline, Width = 1, Height = 16 },
+            Gap(13), Label("Settings", 14, Muted, true)), IconButton("close", "Close settings", Close));
         content.Children.Add(title);
         content.Children.Add(Section("Shortcuts"));
-        foreach (var key in Enum.GetValues<Command>())
+        foreach (var key in Enum.GetValues<Command>().OrderBy(k => k == Command.Text ? 0 : (int)k))
         {
             var button = Button("", "Change shortcut", () => Listen(key), 151);
             button.FontSize = 12;
             button.Background = Ink;
             buttons.Add(key, button);
             var row = Opposite(Label(titles[(int)key]), button);
-            row.Height = 36;
+            row.Height = 33;
             content.Children.Add(row);
         }
         message.Height = 28;

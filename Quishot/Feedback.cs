@@ -4,7 +4,8 @@ namespace Quishot;
 
 internal sealed class Feedback : PanelWindow
 {
-    public Feedback(string text, Action? copy = null, Action? folder = null) : base("Quishot", copy == null ? 372 : 354, 62, 16)
+    public Feedback(string text, Action? copy = null, Action? folder = null, Action? copyText = null)
+        : base(text, copyText != null ? 442 : copy == null ? 372 : 354, 62, 16)
     {
         ShowActivated = false;
         SourceInitialized += (_, _) => Native.SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, 0x11);
@@ -13,6 +14,11 @@ internal sealed class Feedback : PanelWindow
         label.TextWrapping = TextWrapping.Wrap;
         label.MaxHeight = 40;
         var actions = Row();
+        if (copyText != null)
+        {
+            actions.Children.Add(Button("Copy text", "Copy text from this screenshot", copyText));
+            actions.Children.Add(Gap(5));
+        }
         if (copy != null)
         {
             var agent = Button("For agent", "Copy the path and any marked moments", copy);

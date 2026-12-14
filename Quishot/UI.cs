@@ -92,6 +92,7 @@ internal static class UI
         ["close"] = "M6 6 L18 18 M6 18 L18 6",
         ["return"] = "M21 5 V12 Q21 15 18 15 H3 M8 10 L3 15 8 20",
         ["copy"] = "M10 8 H19 Q21 8 21 10 V20 Q21 22 19 22 H10 Q8 22 8 20 V10 Q8 8 10 8 Z M15 5 V4 Q15 2 13 2 H5 Q3 2 3 4 V14 Q3 16 5 16 H5",
+        ["text"] = "M2 8 V5 Q2 3 4 3 H8 M16 3 H20 Q22 3 22 5 V8 M22 16 V19 Q22 21 20 21 H16 M8 21 H4 Q2 21 2 19 V16 M8 9 V8 H16 V9 M12 8 V16 M10 16 H14",
         ["mic"] = "M9 5 A3 3 0 1 1 15 5 V12 A3 3 0 1 1 9 12Z M5 11 V12 A7 7 0 0 0 19 12 V11 M12 19 V22",
         ["mark"] = "M7 3 H17 Q19 3 19 5 V21 L12 16 L5 21 V5 Q5 3 7 3Z",
         ["tick"] = "M4 12 L10 18 L20 6",
@@ -128,12 +129,13 @@ internal class PanelWindow : Window
 {
     protected readonly Border Body;
     public const int Shadow = 22;
-    public PanelWindow(string title, double width, double height, double radius = 19)
+    public PanelWindow(string title, double width, double height, double radius = 19, bool taskbar = false)
     {
         Title = title;
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
-        ShowInTaskbar = false;
+        ShowInTaskbar = taskbar;
+        if (taskbar) Icon = Branding.WindowIcon;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
         Topmost = true;

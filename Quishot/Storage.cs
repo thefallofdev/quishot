@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 namespace Quishot;
 
-internal enum Command { Quick, Region, Window, Screen, Record, Mark, Brief }
+internal enum Command { Quick, Region, Window, Screen, Record, Mark, Brief, Text }
 
 internal record Shortcut(ModifierKeys Mods, Key Key)
 {
@@ -28,7 +28,7 @@ internal sealed class Settings
     public Scope RecordScope { get; set; }
     public string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Quishot");
     public Dictionary<Command, Shortcut> Keys { get; set; } = Enum.GetValues<Command>()
-        .Zip(new[] { Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9 })
+        .Zip(new[] { Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9, Key.D2 })
         .ToDictionary(pair => pair.First, pair => new Shortcut(ModifierKeys.Control | ModifierKeys.Shift, pair.Second));
 
     public static Settings Load()
@@ -36,6 +36,12 @@ internal sealed class Settings
         try
         {
             var settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(Config));
+            // Preserve remaps and disabled shortcuts when upgrading a v0.1 profile.
+            if (settings?.Keys is { } keys && !keys.ContainsKey(Command.Text))
+            {
+                var shortcut = new Settings().Keys[Command.Text];
+                keys[Command.Text] = keys.ContainsValue(shortcut) ? new Shortcut(ModifierKeys.None, Key.None) : shortcut;
+            }
             if (settings != null && !string.IsNullOrEmpty(settings.Folder) && Enum.IsDefined(settings.RecordScope)
                 && settings.Keys != null && Enum.GetValues<Command>().All(k => settings.Keys.GetValueOrDefault(k) is { Mods: not ModifierKeys.None } or { Key: Key.None }))
                 return settings;
@@ -113,4 +119,17 @@ internal static class Clip
     public static Task Image(BitmapSource bitmap) => Retry(() => Clipboard.SetImage(bitmap));
     public static Task File(string path) => Retry(() => Clipboard.SetFileDropList(new() { path }));
     public static Task Text(string text) => Retry(() => Clipboard.SetText(text));
+
+    public static async Task<bool> TextIfCurrent(string text, Func<bool> isCurrent)
+    {
+        bool copied = false;
+        await Retry(() =>
+        {
+            // A busy clipboard can delay the write beyond the original request.
+            if (!isCurrent()) return;
+            Clipboard.SetText(text);
+            copied = true;
+        });
+        return copied;
+    }
 }

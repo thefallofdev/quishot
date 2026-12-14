@@ -129,9 +129,9 @@ internal static partial class Checks
         quick.Wheel(-120);
         Assert(quick.Index == 2, "Wheel moves selection to App");
         quick.Wheel(360);
-        Assert(quick.Index == 8, "Wheel wraps around");
+        Assert(quick.Index == 9 && QuickMenu.Actions(false)[quick.Index].Title == "Copy text", "Wheel wraps to Copy text");
         quick.Close();
-        var toast = new Feedback("Screenshot copied", () => { }, () => { });
+        var toast = new Feedback("Screenshot copied", () => { }, () => { }, () => { });
         toast.Present(screen);
         await Proof(toast, "feedback");
         toast.Close();
@@ -163,6 +163,7 @@ internal static partial class Checks
     private static async Task Run(string[] args)
     {
         if (args.Contains("--gallery")) { await Gallery(); return; }
+        if (args.Contains("--ocr")) { await OcrChecks(); return; }
         if (args.Contains("--ui")) { await UIProof(); return; }
         if (args.Contains("--package")) { await Package(); return; }
         if (args.Contains("--sources")) { await Sources(); return; }
@@ -209,7 +210,7 @@ internal static partial class Checks
                 File.Delete(path); using var video = new Recording(subject, path, false, null);
                 await video.Start();
                 await Task.Delay(750);
-                Console.WriteLine("cursor " + Forms.Cursor.Position); video.Mark();
+                Console.WriteLine("cursor " + Forms.Cursor.Position); await video.MarkAsync();
                 await Task.Delay(750);
                 video.Stop();
                 await video.Finished.WaitAsync(TimeSpan.FromSeconds(10));

@@ -107,9 +107,10 @@ internal static partial class Checks
         SaveShot("record", Scene(640, (bar, 0, 0)));
         bar.Hide();
 
-        var quick = new QuickMenu(QuickMenu.Actions(false), 1);
+        var choices = QuickMenu.Actions(false);
+        var quick = new QuickMenu(choices, choices.FindIndex(choice => choice.Icon == "text"));
         await ShowPanel(quick);
-        SaveShot("quick-menu", Scene(790, (quick, 0, 0)));
+        SaveShot("quick-menu", Scene(849, (quick, 0, 0)));
         quick.Close();
 
         var apps = new QuickMenu(new List<Choice> {
@@ -127,7 +128,7 @@ internal static partial class Checks
         {
             var settings = new Preferences(prefs, keys, () => { });
             await ShowPanel(settings);
-            SaveShot("settings", Scene(1088, (settings, 0, 0)));
+            SaveShot("settings", Scene(1110, (settings, 0, 0)));
             settings.Close();
         }
         bar.Close();
@@ -154,6 +155,10 @@ internal static partial class Checks
         await ShowPanel(feedback);
         SaveShot("handoff", Scene(568, (feedback, 0, 0)));
         feedback.Close();
+        var screenshot = new Feedback("Screenshot copied", () => { }, () => { }, () => { });
+        await ShowPanel(screenshot);
+        SaveShot("copy-text", Scene(666, (screenshot, 0, 0)));
+        screenshot.Close();
         if (Environment.GetEnvironmentVariable("QUISHOT_SKIP_DESKTOP") != "1") await DesktopScenes();
     }
 
@@ -188,10 +193,10 @@ internal static partial class Checks
             var file = Capture.NewPath(Settings.Root, "mp4");
             using var video = new Recording(new Target(Scope.Window, rect, hwnd), file, false, null);
             await video.Start();
-            var controls = new RecordingBar(video, new Settings(), video.Mark, video.Stop);
+            var controls = new RecordingBar(video, new Settings(), async () => await video.MarkAsync(), video.Stop);
             await ShowPanel(controls);
             await Task.Delay(1100);
-            video.Mark();
+            await video.MarkAsync();
             controls.Marked(1);
             var mark = Capture.LoadImage(video.Output.Marks![0].Path);
             var quick = new QuickMenu(QuickMenu.Actions(true));

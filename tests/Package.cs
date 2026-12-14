@@ -20,9 +20,32 @@ internal static partial class Checks
     [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, int flags, nint info);
     [DllImport("user32.dll")] private static extern void mouse_event(int flags, int x, int y, int data, nint info);
     [DllImport("user32.dll")] private static extern nint WindowFromPoint(PointI point);
+    [DllImport("user32.dll")] private static extern nint GetWindowLongPtrW(nint hwnd, int index);
+    [DllImport("user32.dll")] private static extern nint SendMessageW(nint hwnd, int message, nint wparam, nint lparam);
 
     private static Process child = null!;
     private static nint fixtureHandle;
+    private static void VerifyTaskbarIcon(nint window)
+    {
+        Assert((GetWindowLongPtrW(window, -20) & 0x40000) != 0, "Windows taskbar entry is enabled");
+        foreach (var size in new[] { 0, 1 })
+        {
+            var handle = SendMessageW(window, 0x7f, size, 0);
+            Assert(handle != 0, "Windows returned a taskbar icon");
+            using var actual = System.Drawing.Icon.FromHandle(handle).ToBitmap();
+            using var icon = new System.Drawing.Icon("Quishot/Quishot.ico", actual.Size);
+            using var original = icon.ToBitmap();
+            long error = 0;
+            for (int y = 0; y < actual.Height; ++y)
+                for (int x = 0; x < actual.Width; ++x)
+                {
+                    var a = actual.GetPixel(x, y);
+                    var b = original.GetPixel(x, y);
+                    error += Math.Abs(a.A - b.A) + Math.Abs(a.R * a.A - b.R * b.A) / 255;
+                }
+            Assert(error / (actual.Width * actual.Height) < 10, $"Taskbar artwork matches the Q at {actual.Width}px");
+        }
+    }
     private static bool Ours(nint hwnd)
     {
         GetWindowThreadProcessId(hwnd, out var pid);
@@ -106,9 +129,11 @@ internal static partial class Checks
         try
         {
             var bar = await WaitFor("Quishot");
+            VerifyTaskbarIcon(bar);
             var rect = Native.Frame(bar);
             File.WriteAllBytes(Path.Combine(Dir, "live.png"), Capture.Png(Native.Pixels(rect)));
             await Drag(new PointI(canvas.X + 100, canvas.Y + 100), new PointI(canvas.X + 100, canvas.Y + 100)); Forms.Cursor.Position = center;
+            await CheckDismissal(center);
             await Quick(1);
             await WaitFor("Select Window");
             await Drag(center, center);
@@ -166,6 +191,7 @@ internal static partial class Checks
             await Task.Delay(200);
             Assert(Clipboard.GetText() == summary, "Agent shortcut copies the saved timeline");
             File.Copy(video, Path.Combine(Dir, "live.mp4"), true);
+            await PackagedText(fixture, center, prefs.Folder);
         }
         finally
         {
@@ -175,6 +201,87 @@ internal static partial class Checks
             if (saved.GetFormats().Length > 0) Clipboard.SetDataObject(saved, true);
             else Clipboard.Clear();
         }
+    }
+
+    private static async Task CheckDismissal(PointI center)
+    {
+        foreach (var method in new[] { "Escape", "right-click", "hotkey" })
+        {
+            Native.SetForegroundWindow(fixtureHandle);
+            KeyPress(0x33);
+            var menu = await WaitFor("Quick capture");
+            if (method == "Escape") KeyPress(27, false);
+            else if (method == "right-click") await Drag(center, center, true);
+            else KeyPress(0x33);
+            await Task.Delay(160);
+            Assert(!child.HasExited && !Native.IsWindowVisible(menu), $"Quick menu dismisses with {method}");
+        }
+        Native.SetForegroundWindow(fixtureHandle);
+        KeyPress(0x34);
+        var picker = await WaitFor("Select Region");
+        KeyPress(27, false);
+        await Task.Delay(150);
+        Assert(!child.HasExited && !Native.IsWindowVisible(picker), "Region picker dismisses with Escape");
+        Native.SetForegroundWindow(fixtureHandle);
+    }
+
+    private static async Task PackagedText(Window fixture, PointI center, string folder)
+    {
+        async Task Verify(string scenario)
+        {
+            for (int i = 0; i < 60 && (!Clipboard.ContainsText() || Clipboard.GetText() != Sample); i++)
+                await Task.Delay(80);
+            Assert(!child.HasExited && Clipboard.GetText() == Sample, scenario);
+        }
+
+        fixture.Content = OcrContent(true);
+        var start = new PointI(center.X - 205, center.Y - 70);
+        var end = new PointI(center.X + 205, center.Y + 70);
+        await Task.Delay(180);
+        Native.SetForegroundWindow(fixtureHandle);
+        var count = Directory.GetFiles(folder).Length;
+        // The last selected action was Record region (index 4).
+        await Quick(-5);
+        await WaitFor("Select Region");
+        await Drag(start, end);
+        await Verify("Quick menu copies two lines from real pixels");
+
+        Native.SetForegroundWindow(fixtureHandle);
+        Clipboard.SetText("Leave this intact");
+        var reading = ScreenText.CopyAsync(Raster(OcrContent(true)));
+        Clipboard.SetText("Newer copy");
+        await reading;
+        Assert(Clipboard.GetText() == "Newer copy", "A new clipboard item takes priority over pending OCR");
+        Clipboard.SetText("Leave this intact");
+        KeyPress(0x32);
+        await WaitFor("Select Region");
+        await Drag(start, new PointI(end.X, start.Y + 23));
+        await WaitFor(ScreenText.Empty);
+        Assert(Clipboard.GetText() == "Leave this intact", "Blank selection keeps clipboard intact");
+        Assert(Directory.GetFiles(folder).Length == count, "Text-only regions leave no file");
+
+        Native.SetForegroundWindow(fixtureHandle);
+        KeyPress(0x32);
+        await WaitFor("Select Region");
+        await Drag(start, end);
+        await Verify("Ctrl + Shift + 2 copies text");
+
+        Native.SetForegroundWindow(fixtureHandle);
+        KeyPress(0x34);
+        await WaitFor("Select Region");
+        await Drag(start, end);
+        var editor = await WaitFor("Edit screenshot");
+        var box = Native.Frame(editor);
+        Assert(Clipboard.ContainsImage(), "Ordinary capture still copies an image");
+        var editorButton = new PointI(box.Right - 75, box.Bottom - 46);
+        await Drag(editorButton, editorButton);
+        await Verify("Editor Copy text button");
+        KeyPress(13, false);
+        var confirmation = Native.Frame(await WaitFor("Screenshot copied"));
+        Assert(Clipboard.ContainsImage(), "Saving the editor restores image copy");
+        var toastButton = new PointI(confirmation.X + 280, confirmation.Y + 53);
+        await Drag(toastButton, toastButton);
+        await Verify("Screenshot confirmation copies text from saved result");
     }
 
     private static int CountRed(BitmapSource image, int first, int last)

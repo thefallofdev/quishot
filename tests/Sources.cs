@@ -39,7 +39,7 @@ internal static partial class Checks
             using var recording = new Recording(target, temp, false, null);
             await recording.Start();
             await Task.Delay(360);
-            recording.Mark();
+            await recording.MarkAsync();
             await Task.Delay(390);
             recording.Stop();
             await recording.Finished.WaitAsync(TimeSpan.FromSeconds(8));
@@ -83,13 +83,17 @@ internal static partial class Checks
         {
             await video.Start();
             await Task.Delay(500);
-            video.Mark();
-            await Task.Delay(300);
+            for (int i = 0; i < 8; i++)
+                await video.MarkAsync();
+            var lastMark = video.MarkAsync();
             video.Stop();
+            await lastMark;
             await video.Finished.WaitAsync(TimeSpan.FromSeconds(8));
             Probe(appPath, false);
-            var frame = Capture.LoadImage(video.Output.Marks!.Single().Path);
-            Assert(IsSun(frame, 570, 150), "App recording excludes the covering window");
+            var moments = video.Output.Marks!;
+            Assert(moments.Count == 9, "Stopping immediately after a mark preserves the final frame");
+            Assert(moments.All(m => IsSun(Capture.LoadImage(m.Path), 570, 150)),
+                "App marks exclude both the covering window and off-screen pointer");
         }
         overlay.Close();
         window.Close();

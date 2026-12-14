@@ -11,6 +11,7 @@ internal sealed class Controller : IDisposable
     private readonly Drawing.Icon icon;
     private Preferences? settings;
     private Feedback? toast;
+    private Editor? editor;
     private QuickMenu? menu;
     private Capture? last;
     private Recording? recording;
@@ -28,7 +29,7 @@ internal sealed class Controller : IDisposable
         bar.OpenFolder += Folder;
         bar.OpenSettings += Options;
         bar.CopyBrief += CopyBrief;
-        icon = Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? Drawing.SystemIcons.Application;
+        icon = Branding.TrayIcon();
         var actions = new Forms.ContextMenuStrip();
         actions.Items.Add("Capture bar", null, (_, _) => Open());
         actions.Items.Add("Quick menu", null, (_, _) => Handle(Command.Quick));
@@ -77,12 +78,23 @@ internal sealed class Controller : IDisposable
         catch (Exception e) { Error(e); }
     }
 
-    private void Notice(string text, bool withActions = false)
+    private void Notice(string text, bool withActions = false, BitmapSource? screenshot = null)
     {
         toast?.Close();
-        toast = new Feedback(text, withActions ? CopyBrief : null, withActions ? Folder : null);
+        toast = new Feedback(text, withActions ? CopyBrief : null, withActions ? Folder : null,
+            screenshot == null ? null : () => CopyScreenshotText(screenshot));
         toast.Closed += (_, _) => toast = null;
         toast.Present(Here, 1, 1);
+    }
+
+    private async void CopyScreenshotText(BitmapSource image)
+    {
+        if (busy || quitting || recording != null) return;
+        busy = true;
+        toast?.Close();
+        try { Notice(await ScreenText.CopyAsync(image)); }
+        catch (Exception error) { Error(error); }
+        finally { busy = false; }
     }
 
     private void Error(Exception error)
@@ -106,6 +118,7 @@ internal sealed class Controller : IDisposable
     private void Handle(Command command)
     {
         if (quitting) return;
+        if (editor != null && command == Command.Text) { editor.CopyText(); return; }
         if (menu != null) { if (command == Command.Quick) menu.Close(); return; }
         if (busy || settings != null) return;
         if (command == Command.Quick) { Quick(); return; }
@@ -122,6 +135,7 @@ internal sealed class Controller : IDisposable
             case Command.Region: Begin(Scope.Region, false, true); break;
             case Command.Window: Begin(Scope.Window, false, true); break;
             case Command.Screen: Begin(Scope.Screen, false, true); break;
+            case Command.Text: Begin(Scope.Region, false, true, textOnly: true); break;
         }
     }
 
@@ -142,6 +156,11 @@ internal sealed class Controller : IDisposable
             if (choice.Icon == "mark") Mark();
             else recording?.Stop();
         }
+        else if (choice.Icon == "text")
+        {
+            lastChoice = quick.Index;
+            Begin(Scope.Region, false, true, textOnly: true);
+        }
         else if (choice.Scope is Scope scope)
         {
             lastChoice = quick.Index;
@@ -150,7 +169,7 @@ internal sealed class Controller : IDisposable
         else Open();
     }
 
-    private async void Begin(Scope scope, bool video, bool immediateScreen)
+    private async void Begin(Scope scope, bool video, bool immediateScreen, bool textOnly = false)
     {
         if (busy || recording != null || quitting) return;
         busy = true;
@@ -183,7 +202,7 @@ internal sealed class Controller : IDisposable
                 target = Target.Monitor(pointer);
             else
             {
-                var picker = new Picker(scope);
+                var picker = new Picker(scope, textOnly);
                 if (picker.ShowDialog() != true || picker.Chosen == null) return;
                 target = picker.Chosen;
                 if (!video && target.Handle == 0) bitmap = picker.Crop(target.Bounds);
@@ -198,7 +217,8 @@ internal sealed class Controller : IDisposable
             else
             {
                 bitmap ??= target.Handle == 0 ? Native.Pixels(target.Bounds) : await WindowShot.Take(target);
-                await Snapshot(target, bitmap);
+                if (textOnly) Notice(await ScreenText.CopyAsync(bitmap));
+                else await Snapshot(target, bitmap);
             }
         }
         catch (Exception e) { Error(e); }
@@ -217,18 +237,23 @@ internal sealed class Controller : IDisposable
         if (prefs.Edit)
         {
             var area = Forms.Screen.FromRectangle(target.Bounds).WorkingArea;
-            var editor = new Editor(bitmap, area);
-            Native.Place(editor, area);
-            if (editor.ShowDialog() == true)
+            editor = new Editor(bitmap, area);
+            try
             {
-                var output = editor.Canvas.Flatten();
-                var replacement = file + ".tmp";
-                await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(output)));
-                File.Move(replacement, file, true);
-                await Clip.Image(output);
+                Native.Place(editor, area);
+                if (editor.ShowDialog() == true)
+                {
+                    bitmap = editor.Canvas.Flatten();
+                    var replacement = file + ".tmp";
+                    await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(bitmap)));
+                    File.Move(replacement, file, true);
+                    await Clip.Image(bitmap);
+                }
+                else if (editor.TextCopied) return;
             }
+            finally { editor = null; }
         }
-        Notice("Screenshot copied", true);
+        Notice("Screenshot copied", true, bitmap);
     }
 
     private async Task Record(Target target)
@@ -262,13 +287,13 @@ internal sealed class Controller : IDisposable
         }
     }
 
-    private void Mark()
+    private async void Mark()
     {
         try
         {
-            if (recording == null) return;
-            recording.Mark();
-            controls?.Marked(recording.Output.Marks!.Count);
+            if (recording is not { } session) return;
+            await session.MarkAsync();
+            if (session == recording) controls?.Marked(session.Output.Marks!.Count);
         }
         catch (Exception e) { Error(e); }
     }
