@@ -84,4 +84,4 @@ In Settings, **General** controls the folder, startup, editor and recording. **C
 | **Pinned screenshot** | **App list** | **Shortcuts** |
 | [![Pin a floating reference](docs/screenshots/pin.png)](docs/screenshots/pin.png) | [![Choose a covered app](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Configurable shortcuts](docs/screenshots/shortcuts.png)](docs/screenshots/shortcuts.png) |
 
-[Build and test](docs/development.md) · [Resource use](docs/development.md#resource-use) · [MIT license](LICENSE)
+[Build and test](docs/development.md) · [Resource use](docs/development.md#resource-use) · [Code signing policy](docs/development.md#code-signing-policy) · [MIT license](LICENSE)

@@ -59,6 +59,8 @@ jobs:
           $setup = Get-Item artifacts/QuishotSetup.exe
           $app = Get-Item artifacts/Quishot/Quishot.exe
           $version = $setup.VersionInfo.FileVersion
+          if ($setup.VersionInfo.ProductName -cne 'Quishot' -or $app.VersionInfo.ProductName -cne 'Quishot') { throw 'Wrong product name' }
+          if ($setup.VersionInfo.ProductVersion -cne $app.VersionInfo.ProductVersion) { throw 'Installer and app product versions differ' }
           if ($app.VersionInfo.ProductVersion -ne "$version+$env:GITHUB_SHA") { throw 'Wrong app version or commit' }
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Wrong release tag' }
           7z x $setup.FullName Quishot.exe -oartifacts/verify -y -bso0

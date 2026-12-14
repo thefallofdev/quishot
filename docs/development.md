@@ -66,7 +66,11 @@ Before publishing, wait for CodeQL and the Windows workflow to pass on the relea
 gh attestation verify QuishotSetup.exe -R thefallofdev/quishot --signer-workflow thefallofdev/quishot/.github/workflows/security.yml --source-ref refs/tags/vX.Y.Z --deny-self-hosted-runners
 ```
 
-The GitHub attestation ties the exact download to its build. Rebuilding, signing or otherwise changing the file changes its hash. Earlier local releases through v0.6.0 have checksums only. GitHub attestations do not supply a Windows publisher signature.
+## Code signing policy
+
+Public releases through v0.6.0 have checksums only. New GitHub Actions builds on main and version tags also receive a GitHub attestation. It ties the exact installer to a workflow and commit. It does not supply a Windows publisher signature.
+
+Quishot does not yet have a Windows publisher certificate. The packager gives the app and installer the same product name and version, including the source commit. For a signed release, sign and verify the app first, package that file, then sign and verify the installer. Generate checksums and attestations from the final bytes. Never reuse a previous build’s attestation.
 
 ## Local diagnostics
 

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -36,7 +37,18 @@ for file in ("ScreenRecorderLib.pdb", "ScreenRecorderLib.xml"):
     (output / file).unlink(missing_ok=True)
 print(output / "Quishot.exe")
 if "--installer" in sys.argv:
+    # SignPath checks the product version on both files. Read the actual
+    # published metadata so a repack cannot silently omit the commit suffix.
+    powershell = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    version = subprocess.check_output(
+        [str(powershell), "-NoProfile", "-NonInteractive", "-Command",
+         "(Get-Item -LiteralPath 'Quishot.exe').VersionInfo.ProductVersion"],
+        cwd=output, text=True).strip()
+    match = re.fullmatch(r"([0-9]+\.[0-9]+\.[0-9]+)(?:\+[a-fA-F0-9]{40})?", version)
+    if not match:
+        raise ValueError("Unexpected Quishot product version")
     compiler = os.environ.get("MAKENSIS") or shutil.which("makensis") or str(
         Path(os.environ["ProgramFiles(x86)"]) / "NSIS" / "makensis.exe")
-    subprocess.run([compiler, "/V2", str(root / "tools" / "setup.nsi")], check=True)
+    subprocess.run([compiler, "/V2", f"/DAPP_VERSION={match[1]}", f"/DPRODUCT_VERSION={version}",
+                    str(root / "tools" / "setup.nsi")], check=True)
     print(root / "artifacts" / "QuishotSetup.exe")
