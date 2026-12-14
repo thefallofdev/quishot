@@ -3,8 +3,8 @@ using System.Runtime.InteropServices;
 
 namespace Quishot;
 
-// Keep the highlight inside the video. These small textures are prepared once,
-// then only the position of the visible one changes as the mouse moves.
+// A single overlay owns the pointer. Each additional overlay otherwise runs
+// its own decoder and graphics context, even while positioned off screen.
 internal sealed class PointerHalo
 {
     private const int Lightest = 4;
@@ -20,7 +20,8 @@ internal sealed class PointerHalo
     private int active = 3, goal = 3, candidate = -1;
     private int click;
     private long clickUntil;
-    public List<ImageOverlay> Layers { get; } = [];
+    private readonly string[] paths = new string[Colors.Length];
+    public ImageOverlay Layer { get; }
 
     public PointerHalo(int width, int height, bool smoothPointer)
     {
@@ -30,18 +31,14 @@ internal sealed class PointerHalo
         for (int i = 0; i < Colors.Length; i++)
         {
             var color = Colors[i];
-            string path = Path.Combine(Settings.Root, $"pointer-{color[1..]}.png");
-            using var bitmap = new Drawing.Bitmap(64, 64);
+            string path = Path.Combine(Settings.Root, $"pointer-{color[1..]}.gif");
+            using var bitmap = new Drawing.Bitmap(128, 128);
             using var g = Drawing.Graphics.FromImage(bitmap);
+            g.ScaleTransform(2, 2);
             g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
             using var outer = new Drawing.Pen(Drawing.Color.FromArgb(215, 23, 15, 44), 7);
             using var inner = new Drawing.Pen(Drawing.Color.FromArgb(235, 252, 248, 255), 5);
             using var rim = new Drawing.Pen(Drawing.ColorTranslator.FromHtml(color), 3.5f);
-            if (i > Lightest)
-            {
-                using var tint = new Drawing.SolidBrush(Drawing.Color.FromArgb(70, rim.Color));
-                g.FillEllipse(tint, 6, 6, 52, 52);
-            }
             foreach (var pen in new[] { outer, inner, rim }) g.DrawEllipse(pen, 6, 6, 52, 52);
             if (smoothPointer)
             {
@@ -53,15 +50,20 @@ internal sealed class PointerHalo
                 g.DrawPolygon(border, arrow);
                 g.FillPolygon(Drawing.Brushes.White, arrow);
             }
-            bitmap.Save(path, Drawing.Imaging.ImageFormat.Png);
-            Layers.Add(new ImageOverlay
-            {
-                AnchorPoint = Anchor.TopLeft,
-                Offset = new ScreenSize(-80, -80),
-                Size = new ScreenSize(64, 64),
-                SourcePath = path
-            });
+            using var data = new MemoryStream();
+            bitmap.Save(data, Drawing.Imaging.ImageFormat.Png);
+            data.Position = 0;
+            var source = BitmapFrame.Create(data, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            OverlayImage.Save(source, path);
+            paths[i] = path;
         }
+        Layer = new ImageOverlay
+        {
+            AnchorPoint = Anchor.TopLeft,
+            Offset = new ScreenSize(-80, -80),
+            Size = new ScreenSize(64, 64),
+            SourcePath = paths[active]
+        };
     }
 
     // Runs on the encoder thread. Read only the recorded image, never another
@@ -94,19 +96,14 @@ internal sealed class PointerHalo
         int preferred = Math.Abs(dark - light) < count * .35 ? goal : dark > light ? 0 : Lightest;
         if (preferred == candidate) goal = preferred;
         candidate = preferred;
-        // Switch layers only between draws. Swapping during composition can
-        // leave a frame with no highlight or two differently colored rings.
+        // Submit at most one color change per encoded frame.
         lock (updateLock)
         {
             var desired = Environment.TickCount64 < clickUntil ? Lightest + click : goal;
             if (active == desired) return;
-            var update = recorder.GetDynamicOptionsBuilder();
-            var offset = Layers[active].Offset;
-            Layers[active].Offset = new ScreenSize(-80, -80);
-            update.SetUpdatedOverlay(Layers[active]);
             active = animate && active <= Lightest && desired <= Lightest ? active + Math.Sign(desired - active) : desired;
-            Layers[active].Offset = offset;
-            update.SetUpdatedOverlay(Layers[active]).Apply();
+            Layer.SourcePath = paths[active];
+            recorder.GetDynamicOptionsBuilder().SetUpdatedOverlay(Layer).Apply();
         }
     }
 
@@ -122,8 +119,8 @@ internal sealed class PointerHalo
             }
             if (position == offset) return;
             position = offset;
-            Layers[active].Offset = new ScreenSize(offset.X, offset.Y);
-            recorder.GetDynamicOptionsBuilder().SetUpdatedOverlay(Layers[active]).Apply();
+            Layer.Offset = new ScreenSize(offset.X, offset.Y);
+            recorder.GetDynamicOptionsBuilder().SetUpdatedOverlay(Layer).Apply();
         }
     }
 }

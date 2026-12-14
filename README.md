@@ -32,7 +32,7 @@ If recording components are missing, install the [Microsoft Visual C++ x64 runti
 
 ## Capture
 
-Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. No need to move the pointer. Choose a region, click a visible window, pick an app from a list, or capture the display under the pointer. **Esc** cancels.
+Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. Choose a region, click a visible window, pick an app from a list, or capture the display under the pointer. **Esc** cancels. Right-click the **Q** beside the clock for shortcuts, settings and recent capture actions.
 
 - **Screenshots** copy immediately. Turn on **Edit after capture** to left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. Select a swatch to use a fixed color. **Enter** saves and copies your edits. The original may remain in clipboard history.
 - **[Copy text](docs/screenshots/copy-text.png)** runs locally with Windows OCR. Press **Ctrl + Shift + 2** and drag around text to copy it without saving a file. You can also choose Copy text in the quick menu, editor or screenshot confirmation. Check the result before pasting code.
@@ -65,5 +65,7 @@ Quishot saves PNGs and MP4s in **Pictures → Quishot** and never uploads them. 
 | [![Auto contrast for arrows, boxes and numbered steps](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Demo background, smooth pointer and microphone switches](docs/screenshots/record.png)](docs/screenshots/record.png) | [![Adaptive cursor ring in a recorded frame](docs/screenshots/pointer.png)](docs/screenshots/pointer.png) |
 | **Mark a moment** | **Agent handoff** | **Settings** |
 | [![Recording controls](docs/screenshots/recording.png)](docs/screenshots/recording.png) | [![Copy for an agent](docs/screenshots/handoff.png)](docs/screenshots/handoff.png) | [![Hotkeys and Start with Windows](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+| **Tray menu** | **Copy text** | **Demo background** |
+| [![Quishot tray menu](docs/screenshots/tray.png)](docs/screenshots/tray.png) | [![Copy text from a screenshot](docs/screenshots/copy-text.png)](docs/screenshots/copy-text.png) | [![Recorded window with a gradient backdrop](docs/screenshots/demo.png)](docs/screenshots/demo.png) |
 
-[Build and test](docs/development.md) · [MIT license](LICENSE)
+[Build and test](docs/development.md) · [Resource use](docs/development.md#resource-use) · [MIT license](LICENSE)

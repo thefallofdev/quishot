@@ -30,3 +30,18 @@ dotnet run --project tests -c Release -p:Platform=x64 -- --package-demo
 - The separate `--gallery` command refreshes the README screenshots using the WPF controls, sample app names, a demo wallpaper and a real recording frame. Use a 2560 × 1440 primary display and inspect every image before committing.
 - Settings live in `%LOCALAPPDATA%\Quishot`. Set `QUISHOT_HOME` for an isolated configuration. The `--tray` launch flag keeps the capture bar hidden. The optional startup entry is scoped to the signed-in Windows account.
 - Quit from the tray before upgrading or uninstalling. Uninstalling removes the shortcuts and startup entry and keeps the user's captures and preferences.
+
+## Resource use
+
+Quishot includes the .NET desktop runtime. The installer is about 79 MiB. Allow another 180 MiB for files unpacked on first launch. Windows OCR runs only when you choose **Copy text**.
+
+These are short local tests of the v0.3.0 recorder on Windows 11 with a Ryzen 7 9800X3D and an RTX 5070 Ti. Each row shows the median of three runs. A separate app animated a 1280 × 720 window. The recorder encoded H.264 at 30 fps without audio. Measurements cover five seconds after warmup and exclude the source app.
+
+| Recording options | Output | CPU across all cores | RAM in use | Dedicated GPU memory |
+| --- | --- | ---: | ---: | ---: |
+| Default | 1280 × 720 | 0.83% | 149 MiB | 127 MiB |
+| Smooth pointer | 1280 × 720 | 0.77% | 150 MiB | 130 MiB |
+| Demo background | 1460 × 900 | 0.79% | 181 MiB | 369 MiB |
+| Both | 1460 × 900 | 0.79% | 181 MiB | 371 MiB |
+
+RAM shows the recording process's working set. Small CPU differences varied between runs. The background adds pixels and can increase video size considerably. Leave it off for compact clips. Results depend on hardware, resolution and content.

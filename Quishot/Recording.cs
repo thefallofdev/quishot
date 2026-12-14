@@ -82,7 +82,7 @@ internal sealed class Recording : IDisposable
             audio.Channels = AudioChannels.Stereo;
         }
         halo = new PointerHalo(w, h, smoothPointer);
-        layers.AddRange(halo.Layers);
+        layers.Add(halo.Layer);
         var previewScale = Math.Min(.5, 768d / Math.Max(w, h));
         recorder = Recorder.CreateRecorder(new RecorderOptions
         {

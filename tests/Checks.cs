@@ -114,6 +114,22 @@ internal static partial class Checks
         await Proof(bar, "record-bar");
         bar.Hide();
         var screen = Forms.Screen.FromRectangle(area).WorkingArea;
+        foreach (bool recording in new[] { false, true })
+        {
+            var tray = new TrayMenu(prefs, recording, false);
+            TrayAction? action = null;
+            tray.Selected += choice => action = choice;
+            tray.ShowAt(new System.Drawing.Point(screen.Right - 8, screen.Bottom - 8));
+            await Task.Delay(120);
+            var frame = Native.Frame(new WindowInteropHelper(tray).Handle);
+            Assert(screen.Contains(RectI.Inflate(frame, -PanelWindow.Shadow, -PanelWindow.Shadow)), "Tray menu fits above the taskbar");
+            var buttons = Descendants(tray).OfType<Button>().ToDictionary(System.Windows.Automation.AutomationProperties.GetName);
+            Assert(buttons.ContainsKey("Stop recording") == recording && buttons["Settings"].IsEnabled == !recording,
+                "Tray commands match recording state");
+            Assert(!buttons["Copy details for agent"].IsEnabled, "Tray disables handoff before a capture");
+            buttons["Quick menu"].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(!tray.IsVisible && action == TrayAction.Quick, "Tray closes and dispatches the selected command");
+        }
         using (var keys = new Hotkeys(bar, prefs))
         {
             Console.WriteLine("Conflicts: " + string.Join(", ", keys.Failed));
@@ -158,6 +174,16 @@ internal static partial class Checks
         bar.Quitting = true;
         bar.Close();
         window.Close();
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject item)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(item); ++i)
+        {
+            var child = VisualTreeHelper.GetChild(item, i);
+            yield return child;
+            foreach (var next in Descendants(child)) yield return next;
+        }
     }
 
     private static async Task Run(string[] args)

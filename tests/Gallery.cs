@@ -101,6 +101,11 @@ internal static partial class Checks
         }
         bar.Close();
 
+        var tray = new TrayMenu(prefs, false, true);
+        await ShowPanel(tray);
+        SaveShot("tray", Scene(644, (tray, 0, 0)));
+        tray.Close();
+
         var edit = new Editor(main, new RectI(0, 0, 1200, 810));
         await ShowPanel(edit);
         var ink = edit.Canvas;

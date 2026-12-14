@@ -13,6 +13,7 @@ internal sealed class Controller : IDisposable
     private Feedback? toast;
     private Editor? editor;
     private QuickMenu? menu;
+    private TrayMenu? trayMenu;
     private Capture? last;
     private Recording? recording;
     private RecordingBar? controls;
@@ -30,19 +31,35 @@ internal sealed class Controller : IDisposable
         bar.OpenSettings += Options;
         bar.CopyBrief += CopyBrief;
         icon = Branding.TrayIcon();
-        var actions = new Forms.ContextMenuStrip();
-        actions.Items.Add("Capture bar", null, (_, _) => Open());
-        actions.Items.Add("Quick menu", null, (_, _) => Handle(Command.Quick));
-        actions.Items.Add("Stop recording", null, (_, _) => recording?.Stop());
-        actions.Items.Add("Copy details for agent", null, (_, _) => CopyBrief());
-        actions.Items.Add("Open captures", null, (_, _) => Folder());
-        actions.Items.Add("Settings", null, (_, _) => Options());
-        actions.Items.Add(new Forms.ToolStripSeparator());
-        actions.Items.Add("Quit Quishot", null, (_, _) => Quit());
-        actions.Opening += (_, _) => { actions.Items[2].Enabled = recording != null; actions.Items[3].Enabled = last != null; };
-        tray = new Forms.NotifyIcon { Icon = icon, Visible = true, ContextMenuStrip = actions };
-        tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Open(); };
+        tray = new Forms.NotifyIcon { Icon = icon, Visible = true };
+        tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == Forms.MouseButtons.Left) Open();
+            if (e.Button == Forms.MouseButtons.Right) ShowTrayMenu();
+        };
         TrayLabel();
+    }
+
+    private void ShowTrayMenu()
+    {
+        if (quitting || menu != null) return;
+        trayMenu?.Close();
+        trayMenu = new TrayMenu(prefs, recording != null, last != null);
+        trayMenu.Closed += (_, _) => trayMenu = null;
+        trayMenu.Selected += action =>
+        {
+            switch (action)
+            {
+                case TrayAction.Bar: Open(); break;
+                case TrayAction.Quick: Handle(Command.Quick); break;
+                case TrayAction.Stop: recording?.Stop(); break;
+                case TrayAction.Brief: CopyBrief(); break;
+                case TrayAction.Files: Folder(); break;
+                case TrayAction.Settings: Options(); break;
+                case TrayAction.Quit: Quit(); break;
+            }
+        };
+        trayMenu.ShowAt(Forms.Cursor.Position);
     }
 
     private void TrayLabel() => tray.Text = recording == null ? "Quishot   ·   " + prefs.Keys[Command.Quick] : "Quishot   ·   Recording";
@@ -118,6 +135,7 @@ internal sealed class Controller : IDisposable
     private void Handle(Command command)
     {
         if (quitting) return;
+        trayMenu?.Close();
         if (editor != null && command == Command.Text) { editor.CopyText(); return; }
         if (menu != null) { if (command == Command.Quick) menu.Close(); return; }
         if (busy || settings != null) return;
@@ -312,7 +330,6 @@ internal sealed class Controller : IDisposable
         bar.Quitting = true;
         hotkeys.Dispose();
         tray.Visible = false;
-        tray.ContextMenuStrip?.Dispose();
         tray.Dispose();
         icon.Dispose();
     }
