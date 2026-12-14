@@ -29,11 +29,12 @@
   </Window.Styles>
   <Border Classes="panel" Padding="19,13,19,0">
     <Grid RowDefinitions="30,13,38,12,*,1,61">
-      <Grid ColumnDefinitions="95,27,*,Auto" Background="Transparent" PointerPressed="MoveDialog">
+      <Grid ColumnDefinitions="95,Auto,27,*,Auto" Background="Transparent" PointerPressed="MoveDialog">
         <Image Source="/Assets/wordmark.png" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" AutomationProperties.Name="Quishot"/>
-        <Border Grid.Column="1" Width="1" Height="16" Background="#19FFFFFF"/>
-        <TextBlock Grid.Column="2" Text="Preferences" Foreground="#CBCBD4" FontSize="14" FontWeight="Medium"/>
-        <Button Grid.Column="3" Classes="glyph" Click="Done" AutomationProperties.Name="Close preferences">
+        <TextBlock Name="VersionLabel" Grid.Column="1" Margin="8,0,0,0" FontSize="12" Foreground="#B9B9C2" VerticalAlignment="Center"/>
+        <Border Grid.Column="2" Width="1" Height="16" Background="#19FFFFFF"/>
+        <TextBlock Grid.Column="3" Text="Preferences" Foreground="#CBCBD4" FontSize="14" FontWeight="Medium"/>
+        <Button Grid.Column="4" Classes="glyph" Click="Done" AutomationProperties.Name="Close preferences">
           <Viewbox><Path Data="M6 6 L18 18 M6 18 L18 6"/></Viewbox>
         </Button>
       </Grid>

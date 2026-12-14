@@ -9,7 +9,7 @@ namespace Quishot;
 internal sealed record ReleaseResult(string? Tag, bool Failed = false)
 {
     internal string Message => Failed ? "Couldn’t check for updates" :
-        Tag == null ? "No updates available" : $"Update available · {Tag}";
+        Tag == null ? "You’re up to date" : $"Update available · {Tag}";
 
     // Both network and cached tags are untrusted. Never use a supplied URL.
     internal string? ReleasePage => ReleaseCheck.Parse(Tag) == null ? null :
@@ -52,11 +52,11 @@ internal sealed class ReleaseCheck
     private readonly TimeProvider time;
     private Task<ReleaseResult>? pending;
 
-    internal static ReleaseCheck ForApp(Assembly app, string folder, string package)
-    {
-        var version = app.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
-        return new ReleaseCheck(folder, package, version);
-    }
+    internal static string AppVersion(Assembly app) =>
+        app.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+
+    internal static ReleaseCheck ForApp(Assembly app, string folder, string package) =>
+        new(folder, package, AppVersion(app));
 
     internal ReleaseCheck(string folder, string package, string version, Func<Task<string>>? download = null, TimeProvider? clock = null)
     {

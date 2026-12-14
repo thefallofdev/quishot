@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory(dir=artifacts) as stage:
         with (contents / "Info.plist").open("wb") as f:
             plistlib.dump(dict(
                 CFBundleExecutable="Quishot.Desktop", CFBundleIdentifier="com.thefallofdev.quishot",
-                CFBundleName="Quishot", CFBundlePackageType="APPL", CFBundleIconFile="Quishot.icns",
+                CFBundleName="Quishot", CFBundleDisplayName="Quishot", CFBundlePackageType="APPL", CFBundleIconFile="Quishot.icns",
                 CFBundleVersion=short_version, CFBundleShortVersionString=short_version, LSMinimumSystemVersion="14.0",
                 NSHighResolutionCapable=True,
                 NSScreenCaptureUsageDescription="Capture a screenshot or record a selected window, region or screen.",

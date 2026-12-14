@@ -9,12 +9,19 @@ namespace Quishot.Desktop;
 
 internal sealed class App : Application
 {
+    public App() => Name = "Quishot";
+
     [STAThread]
     public static int Main(string[] args) =>
         AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
 
     public override void Initialize()
     {
+#if !WINDOWS
+        var about = new NativeMenuItem("About Quishot");
+        about.Click += (_, _) => NativeShell.ShowAbout();
+        NativeMenu.SetMenu(this, new NativeMenu { Items = { about } });
+#endif
         RequestedThemeVariant = ThemeVariant.Dark;
         Styles.Add(new FluentTheme());
         // Platform defaults have very different baselines at the same nominal size.

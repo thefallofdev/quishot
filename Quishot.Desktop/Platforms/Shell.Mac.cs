@@ -29,6 +29,10 @@ internal sealed class NativeShell : IDisposable
     private static extern int TestKey(int id);
     internal bool InvokeMenu(BarAction action) => TestMenu(action) == 1;
     internal bool InvokeKey(int id) => TestKey(id) == 1;
+    [DllImport(Lib, EntryPoint = "quishot_about")]
+    internal static extern void ShowAbout();
+    [DllImport(Lib, EntryPoint = "quishot_check_about")]
+    internal static extern int CheckAbout();
     [DllImport(Lib, EntryPoint = "quishot_activate")]
     internal static extern void Activate();
     [DllImport(Lib, EntryPoint = "quishot_pointer")]

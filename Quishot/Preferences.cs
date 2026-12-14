@@ -80,7 +80,8 @@ internal sealed class Preferences : PanelWindow
         var logo = new Image { Source = Branding.Wordmark, Width = 95, Stretch = Stretch.Uniform };
         System.Windows.Automation.AutomationProperties.SetName(logo, "Quishot");
         RenderOptions.SetBitmapScalingMode(logo, BitmapScalingMode.HighQuality);
-        var title = Opposite(Row(logo, Gap(13), new Border { Background = Hairline, Width = 1, Height = 16 },
+        var title = Opposite(Row(logo, Gap(8), Label("v" + ReleaseCheck.AppVersion(typeof(App).Assembly), 12, Muted),
+            Gap(13), new Border { Background = Hairline, Width = 1, Height = 16 },
             Gap(13), Label("Settings", 14, Muted, true)), IconButton("close", "Close settings", Close));
         DockPanel.SetDock(title, Dock.Top);
         shell.Children.Add(title);
@@ -240,7 +241,7 @@ internal sealed class Preferences : PanelWindow
             }
             else
             {
-                check.Content = result.Failed ? "Check failed" : "No updates available";
+                check.Content = result.Failed ? "Check failed" : result.Message;
                 await Task.Delay(4000);
                 check.Content = "Check for updates";
             }

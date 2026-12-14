@@ -129,6 +129,10 @@ internal sealed partial class MainWindow
                 }
                 else if (checkMode == "--check-updates")
                 {
+#if !WINDOWS
+                    var about = NativeShell.CheckAbout();
+                    Check(about == 0, $"Native Quishot application menu opens About Quishot (status {about})");
+#endif
                     updates = ReleaseCheck.ForApp(typeof(App).Assembly, output, Package);
                     var live = await updates.Check(true);
                     Check(!live.Failed, "GitHub answered the packaged app");

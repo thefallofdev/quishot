@@ -1,4 +1,3 @@
-using System.Reflection;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -55,11 +54,10 @@ internal sealed partial class PreferencesWindow : Window
                 _ => "Start Quishot when you sign in."
             };
         };
-        var version = (OperatingSystem.IsMacOS() ? "Quishot  " : "Quishot Preview  ") + typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
-            .InformationalVersion.Split('+')[0];
+        VersionLabel.Text = "v" + ReleaseCheck.AppVersion(typeof(App).Assembly);
         var background = OperatingSystem.IsMacOS() ? "Closing the capture bar keeps Quishot in the menu bar." :
             "Closing the capture bar keeps Quishot in the system tray.";
-        ToolTip.SetTip(UpdateButton, version);
+        ToolTip.SetTip(UpdateButton, "Check GitHub for a newer version of Quishot");
         ToolTip.SetTip(Startup, background);
         AutomaticUpdates.IsChecked = prefs.AutomaticUpdates;
         AutomaticUpdates.IsCheckedChanged += (_, _) => { prefs.AutomaticUpdates = AutomaticUpdates.IsChecked == true; Save(); };
@@ -289,7 +287,7 @@ internal sealed partial class PreferencesWindow : Window
         }
         else
         {
-            UpdateButton.Content = result.Failed ? "Check failed" : "No updates available";
+            UpdateButton.Content = result.Failed ? "Check failed" : result.Message;
             await Task.Delay(4000);
             UpdateButton.Content = "Check for updates";
         }

@@ -165,6 +165,8 @@ internal static partial class Checks
             var settings = new Preferences(prefs, keys, () => { }, () => forgotten = true,
                 () => Task.FromResult(new ReleaseResult("v0.6.1")));
             settings.Present(screen);
+            Assert(Descendants(settings).OfType<TextBlock>().Any(t => t.Text == "v" + ReleaseCheck.AppVersion(typeof(App).Assembly)),
+                "Settings shows the installed version without the commit hash");
             int index = 0;
             foreach (var name in new[] { "settings", "settings-capture", "shortcuts" })
             {
@@ -204,7 +206,9 @@ internal static partial class Checks
                 "Repeat shortcut follows region memory");
             settings.Close();
         }
-        var quick = new QuickMenu(QuickMenu.Actions(false));
+        // Keep the physical pointer from hovering a row during the proof delay.
+        // This test drives the wheel directly, starting from Region.
+        var quick = new QuickMenu(QuickMenu.Actions(false)) { IsHitTestVisible = false };
         quick.Present(screen);
         await Proof(quick, "quick-menu");
         quick.Wheel(-120);

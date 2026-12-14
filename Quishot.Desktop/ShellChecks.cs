@@ -128,6 +128,14 @@ internal sealed partial class MainWindow
         check(shell.InvokeMenu(BarAction.Preferences), "Invoke preferences from native menu");
         await Task.Delay(400);
         var dialog = preferences ?? throw new InvalidOperationException("Preferences did not open");
+        check(dialog.VersionLabel.Text == "v" + ReleaseCheck.AppVersion(typeof(App).Assembly),
+            "Preferences shows the installed version without the commit hash");
+        updates = new ReleaseCheck(settingsRoot, Package, "0.7.0", () => Task.FromResult("[]"));
+        dialog.UpdateButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        for (int i = 0; i < 100 && dialog.UpdateButton.Content?.ToString() != new ReleaseResult(null).Message; i++)
+            await Task.Delay(20);
+        check(dialog.IsVisible && dialog.UpdateButton.Content?.ToString() == "You’re up to date",
+            "Manual check confirms the current version inside Preferences");
         await Proof(dialog, "general");
         dialog.Target.SelectedItem = Scope.Window;
         await Proof(dialog, "window-target");

@@ -124,8 +124,30 @@ public func removeStatus() {
     status = nil
 }
 
-// The isolated desktop check sends native events to this process only.
+@_cdecl("quishot_about")
+public func showAbout() {
+    NSApp.orderFrontStandardAboutPanel(nil)
+}
+
+// The isolated checks send native events to this process only.
 // Never type into another application or synthesize a real screenshot key.
+@_cdecl("quishot_check_about")
+public func checkAbout() -> Int32 {
+    guard let app = NSApp.mainMenu?.items.first, let menu = app.submenu else { return 1 }
+    guard ProcessInfo.processInfo.processName == "Quishot",
+          !app.title.contains("Avalonia"), !menu.title.contains("Avalonia"),
+          !menu.items.contains(where: { $0.title.contains("Avalonia") }),
+          Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String == "Quishot" else { return 2 }
+    guard let index = menu.items.firstIndex(where: { $0.title == "About Quishot" }),
+          menu.items[index].isEnabled else { return 3 }
+    let before = Set(NSApp.windows.filter { $0.isVisible }.map { $0.windowNumber })
+    menu.performActionForItem(at: index)
+    guard let panel = NSApp.windows.first(where: { $0.isVisible && !before.contains($0.windowNumber) })
+        else { return 4 }
+    panel.orderOut(nil)
+    return 0
+}
+
 @_cdecl("quishot_check_menu")
 public func checkMenu(_ id: Int32) -> Int32 {
     guard let status, status.item.isVisible, status.item.button != nil, let menu = status.item.menu,
