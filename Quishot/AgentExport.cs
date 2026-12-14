@@ -21,16 +21,17 @@ internal static class AgentExport
             {
                 var lines = new StringBuilder();
                 lines.AppendLine($"{capture.Scope} {(recording ? "recording" : "screenshot")} · {capture.Width} × {capture.Height} px");
-                void Add(string source, string name)
+                void Add(string source, string name, CaptureFile? identity)
                 {
                     using var input = File.OpenRead(source);
+                    CaptureFile.Verify(input, identity);
                     using var output = archive.CreateEntry(name, CompressionLevel.NoCompression).Open();
                     input.CopyTo(output);
                 }
                 if (!recording || includeVideo)
                 {
                     var main = recording ? "recording.mp4" : "screenshot.png";
-                    Add(capture.Path, main);
+                    Add(capture.Path, main, capture.Identity);
                     lines.AppendLine(main);
                 }
                 else lines.AppendLine("Video omitted");
@@ -41,7 +42,7 @@ internal static class AgentExport
                     {
                         var mark = marks[i];
                         string name = $"moments/{i + 1:000}.png";
-                        Add(mark.Path, name);
+                        Add(mark.Path, name, mark.Identity);
                         lines.AppendLine($"{mark.Time:hh\\:mm\\:ss\\.fff}  {name}");
                     }
                 }

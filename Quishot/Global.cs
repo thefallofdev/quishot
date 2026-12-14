@@ -15,3 +15,7 @@ global using Forms = System.Windows.Forms;
 global using Drawing = System.Drawing;
 global using RectI = System.Drawing.Rectangle;
 global using PointI = System.Drawing.Point;
+
+// Quishot imports only Windows components. Never resolve them from the
+// launch directory, a capture folder or a user-controlled PATH entry.
+[assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]

@@ -23,9 +23,9 @@ internal sealed class Controller : IDisposable
     {
         // The last screenshot can be reopened long after the original save.
         // A moved, deleted or externally edited PNG no longer belongs to us.
-        private readonly DateTime? savedAt = File == null ? null : System.IO.File.GetLastWriteTimeUtc(File);
-        public bool CanUpdate => File != null && System.IO.File.Exists(File) &&
-            System.IO.File.GetLastWriteTimeUtc(File) == savedAt;
+        public Capture? Saved { get; } = File == null ? null :
+            new Capture(File, Target.Scope, Image.PixelWidth, Image.PixelHeight);
+        public bool CanUpdate => Saved?.Current == true;
     }
     private Recording? recording;
     private RecordingBar? controls;
@@ -39,6 +39,7 @@ internal sealed class Controller : IDisposable
     {
         this.prefs = prefs;
         this.log = log;
+        prefs.SaveFailed += () => Notice("Settings couldn’t be saved. Changes apply until you quit.");
         bar = new CaptureBar(prefs);
         hotkeys = new Hotkeys(bar, prefs);
         hotkeys.Invoked += Handle;
@@ -107,7 +108,8 @@ internal sealed class Controller : IDisposable
         try
         {
             Directory.CreateDirectory(prefs.Folder);
-            Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { prefs.Folder }, UseShellExecute = false });
+            var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            Process.Start(new ProcessStartInfo(explorer) { ArgumentList = { prefs.Folder }, UseShellExecute = false });
         }
         catch (Exception e) { Error(e); }
     }
@@ -148,7 +150,7 @@ internal sealed class Controller : IDisposable
         if (last == null) { NoFile(); return; }
         try
         {
-            if (!File.Exists(last.Path)) { Notice("This capture was moved or deleted."); return; }
+            if (!last.Current) { Notice("This capture was moved, changed or deleted."); return; }
             await Clip.Text(last.Brief());
             Notice("Capture details copied for your agent.");
         }
@@ -362,7 +364,7 @@ internal sealed class Controller : IDisposable
         if (prefs.SaveScreenshots)
         {
             var file = Capture.NewPath(prefs.Folder, "png");
-            await Task.Run(() => File.WriteAllBytes(file, Capture.Png(bitmap)));
+            await Task.Run(() => CaptureFile.WriteNew(file, Capture.Png(bitmap)));
             shot = new Screenshot(target, bitmap, file);
             Remember(shot);
         }
@@ -376,7 +378,7 @@ internal sealed class Controller : IDisposable
     {
         lastScreenshot = shot;
         clipboardOnly = shot.File == null;
-        last = shot.File == null ? null : new Capture(shot.File, shot.Target.Scope, shot.Image.PixelWidth, shot.Image.PixelHeight);
+        last = shot.Saved;
         bar.CanCopy = last != null;
     }
 
@@ -418,7 +420,7 @@ internal sealed class Controller : IDisposable
             var replacement = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(edited)));
+                await Task.Run(() => CaptureFile.WriteNew(replacement, Capture.Png(edited)));
                 if (shot.CanUpdate) File.Replace(replacement, file, null);
                 else file = null;
             }
@@ -446,7 +448,7 @@ internal sealed class Controller : IDisposable
             await session.Finished;
             busy = true;
             if (!File.Exists(path) || new FileInfo(path).Length == 0) throw new IOException("Windows did not save any video frames.");
-            last = session.Output;
+            last = session.Output with { Identity = CaptureFile.Read(path) };
             clipboardOnly = false;
             bar.CanCopy = true;
             last.SaveBrief();

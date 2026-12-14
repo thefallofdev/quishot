@@ -30,6 +30,8 @@ if ($?) { Start-Process .\QuishotSetup.exe -ArgumentList /S -Wait }
 
 If recording components are missing, install the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe). Windows N editions also need the Media Feature Pack.
 
+The installer is unsigned. Windows may show a publisher warning. You can [check the download](docs/development.md#security-and-privacy) against the SHA-256 checksum in the release.
+
 ## Capture
 
 Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. **Esc** cancels. Open **Settings** at the bottom of that menu or right-click the **Q** beside the clock.
@@ -48,7 +50,9 @@ Choose **Region** to drag a selection or **Screen** for the display under the po
 - **[Demo background](docs/screenshots/demo.png)** frames a Window or App recording on a soft gradient. **Smooth pointer** eases the recorded arrow along your path, including clicks and drags. Fast actions can lead the arrow slightly. Both effects run live and are off by default.
 - **For agent** copies the local path and marked moments. Choose **Export for agent** in the quick menu to save and copy a ZIP of your latest capture, marked frames and a timeline with relative paths. Paste or attach it to share. Turn off **Include video in ZIP** to send just the frames and timeline for a recording with marks.
 
-Files stay in **Pictures → Quishot** by default. Quishot never uploads them. In Settings, **General** controls the folder, startup, editor and recording. **Capture** controls screenshot saves, region memory, privacy, window highlighting and ZIP contents. **Shortcuts** lets you assign keys for edit, pin, repeat and export or press **Backspace** to disable a shortcut.
+Quishot saves to **Pictures → Quishot** by default and never uploads your captures. Check whether your folder or Windows clipboard syncs to other devices before capturing sensitive information.
+
+In Settings, **General** controls the folder, startup, editor and recording. **Capture** controls screenshot saves, region memory, privacy, window highlighting and ZIP contents. **Shortcuts** lets you assign keys for edit, pin, repeat and export or press **Backspace** to disable a shortcut.
 
 <details>
 <summary>All shortcuts</summary>

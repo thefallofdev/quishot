@@ -27,6 +27,7 @@ dotnet run --project tests -c Release -p:Platform=x64 -- --region-lifetime
 dotnet run --project tests -c Release -p:Platform=x64 -- --app-picker
 dotnet run --project tests -c Release -p:Platform=x64 -- --popup
 dotnet run --project tests -c Release -p:Platform=x64 -- --pins
+dotnet run --project tests -c Release -p:Platform=x64 -- --security
 ```
 
 - The `--ocr` and `--package` checks use the English Windows OCR language pack and compare actual recognized text. The app uses your Windows language preferences and falls back to an installed recognizer.
@@ -36,10 +37,24 @@ dotnet run --project tests -c Release -p:Platform=x64 -- --pins
 - `--app-picker` checks hover selection, Tab access to a covered window, recording, the disabled setting and a clean exit through Settings.
 - `--popup` checks the Settings row, microphone selector focus, one-off edits, cancellation, and clipboard-only screenshots with automatic editing and privacy review.
 - `--pins` reopens a screenshot after the popup expires, verifies edited pixels and file handling, and exercises pinning, drag, zoom, reset, capture exclusion and dismissal.
+- `--security` checks privacy defaults on settings errors, exclusive file creation and refusal to export replaced screenshots, videos or marked frames. It uses disposable files in a separate test profile.
 - The optional `--mic` check records about three seconds from the default microphone, checks the AAC stream, reports its peak and deletes the clip. A zero peak means no detected signal.
 - The separate `--gallery` command refreshes the README screenshots using the WPF controls, sample app names, a demo wallpaper and real recording frames. Use a 1920 × 1080 or larger primary display and inspect every image before committing.
 - Settings live in `%LOCALAPPDATA%\Quishot`. Set `QUISHOT_HOME` for an isolated configuration. The `--tray` launch flag keeps the capture bar hidden. The optional startup entry is scoped to the signed-in Windows account.
 - Quit from the tray before upgrading or uninstalling. Uninstalling removes the shortcuts and startup entry and keeps the user's captures and preferences.
+
+## Security and privacy
+
+Download the installer and `SHA256SUMS.txt` from the [same GitHub release](https://github.com/thefallofdev/quishot/releases/latest). In that folder, compare the output below with the line for `QuishotSetup.exe` before running it. Stop if they differ. The checksum checks the downloaded bytes. The installer has no publisher signature.
+
+```powershell
+(Get-FileHash .\QuishotSetup.exe -Algorithm SHA256).Hash
+```
+
+- Quishot runs under your Windows account. Use a folder you control. Captures, timestamps and exports are ordinary unencrypted files. Other apps with access to the same folder or clipboard can read them. Quitting releases Quishot’s in-memory screenshots and pins. It leaves saved files, the Windows clipboard and its history alone.
+- Enable Privacy mode **before** capturing sensitive material. Check every cover before confirming. Editing later cannot recall earlier copies. Review videos, marked frames and audio separately. If an existing settings file is unreadable or invalid, Quishot starts with review on, screenshot saving off and the microphone off. Removing the settings file restores first-run defaults.
+- **For agent** includes local paths, which can reveal your Windows username. ZIP exports use relative names. Quishot checks file identity, size and last write time before exporting each item. This detects common changes and replacements without hashing large recordings. Inspect the contents yourself before sharing.
+- For a dependency check, run `dotnet restore tests -p:Platform=x64 -p:NuGetAuditMode=all` followed by `dotnet package list --project Quishot --include-transitive --vulnerable`. Also run the security and packaged checks above before releasing a new installer.
 
 ## Local diagnostics
 

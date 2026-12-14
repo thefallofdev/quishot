@@ -20,9 +20,11 @@ internal static class OverlayImage
         var bytes = gif.GetBuffer().AsSpan(0, (int)gif.Length);
         int frame = 13 + ((bytes[10] & 128) != 0 ? 6 << (bytes[10] & 7) : 0);
         if (bytes[frame] != 0x2C) throw new InvalidDataException("Unexpected GIF image descriptor.");
-        using var output = File.Create(path);
-        output.Write(bytes[..frame]);
-        output.Write([0x21, 0xF9, 4, 1, 0, 0, transparent[0], 0]);
-        output.Write(bytes[frame..]);
+        CaptureFile.WriteAtomic(path, output =>
+        {
+            output.Write(gif.GetBuffer(), 0, frame);
+            output.Write([0x21, 0xF9, 4, 1, 0, 0, transparent[0], 0]);
+            output.Write(gif.GetBuffer(), frame, (int)gif.Length - frame);
+        });
     }
 }

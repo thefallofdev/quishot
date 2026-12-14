@@ -20,7 +20,8 @@ internal static partial class Checks
     static int Main(string[] args)
     {
         Directory.CreateDirectory(Dir);
-        Environment.SetEnvironmentVariable("QUISHOT_HOME", Path.GetFullPath("artifacts/test-profile"));
+        var profile = args.Contains("--security") ? "security-" + Guid.NewGuid().ToString("N") : "test-profile";
+        Environment.SetEnvironmentVariable("QUISHOT_HOME", Path.GetFullPath(Path.Combine("artifacts", profile)));
         Forms.Application.SetHighDpiMode(Forms.HighDpiMode.PerMonitorV2);
         var app = new App { TestMode = true };
         app.InitializeComponent();
@@ -238,6 +239,7 @@ internal static partial class Checks
 
     private static async Task Run(string[] args)
     {
+        if (args.Contains("--security")) { SecurityChecks(); return; }
         if (args.Contains("--gallery")) { await Gallery(); return; }
         if (args.Contains("--ocr")) { await OcrChecks(); return; }
         if (args.Contains("--contrast")) { await ContrastChecks(); return; }

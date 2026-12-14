@@ -40,7 +40,7 @@ internal static partial class Checks
     private static async Task OcrChecks()
     {
         Directory.CreateDirectory(Settings.Root);
-        var previous = new Settings { Edit = true, Folder = "Custom folder" };
+        var previous = new Settings { Edit = true, Folder = Path.Combine(Settings.Root, "Custom folder") };
         previous.Keys.Remove(Command.Text);
         previous.Keys.Remove(Command.Repeat);
         previous.Keys.Remove(Command.Export);

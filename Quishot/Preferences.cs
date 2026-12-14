@@ -7,6 +7,7 @@ internal sealed class Hotkeys : IDisposable
     private readonly nint handle;
     private readonly HwndSource source;
     private readonly Settings prefs;
+    private readonly Dictionary<Command, int> registered = [];
     public readonly HashSet<Command> Failed = [];
     public event Action<Command>? Invoked;
 
@@ -21,18 +22,24 @@ internal sealed class Hotkeys : IDisposable
 
     private nint Hook(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
     {
-        if (message == Native.HotKeyMessage && Enum.IsDefined((Command)((int)wParam - 100)))
+        if (message == Native.HotKeyMessage && wParam >= 100 && wParam <= int.MaxValue)
         {
-            handled = true;
             var command = (Command)((int)wParam - 100);
-            source.Dispatcher.InvokeAsync(() => Invoked?.Invoke(command));
+            if (!registered.TryGetValue(command, out var key) || key != (lParam & ~0x4000)) return 0;
+            handled = true;
+            source.Dispatcher.InvokeAsync(() =>
+            {
+                // A queued message can outlive its registration during remapping.
+                if (registered.TryGetValue(command, out var current) && current == key) Invoked?.Invoke(command);
+            });
         }
         return 0;
     }
 
     public void Release()
     {
-        foreach (var command in Enum.GetValues<Command>()) Native.UnregisterHotKey(handle, 100 + (int)command);
+        foreach (var command in registered.Keys) Native.UnregisterHotKey(handle, 100 + (int)command);
+        registered.Clear();
     }
 
     public void Register()
@@ -42,8 +49,10 @@ internal sealed class Hotkeys : IDisposable
         foreach (var (command, key) in prefs.Keys)
         {
             if (key.Key == Key.None || (command == Command.Repeat && !prefs.RememberRegion)) continue;
-            if (!Native.RegisterHotKey(handle, 100 + (int)command, 0x4000 | (uint)key.Mods, (uint)KeyInterop.VirtualKeyFromKey(key.Key)))
+            int vk = KeyInterop.VirtualKeyFromKey(key.Key);
+            if (vk == 0 || !Native.RegisterHotKey(handle, 100 + (int)command, 0x4000 | (uint)key.Mods, (uint)vk))
                 Failed.Add(command);
+            else registered.Add(command, (vk << 16) | (int)key.Mods);
         }
     }
 

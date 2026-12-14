@@ -12,7 +12,8 @@ internal static class DemoBackdrop
         Directory.CreateDirectory(Settings.Root);
         int w = width + padding * 2, h = height + padding * 2;
         var tile = Path.Combine(Settings.Root, "demo-corner.png");
-        using (var pixel = new Drawing.Bitmap(2, 2)) pixel.Save(tile, Drawing.Imaging.ImageFormat.Png);
+        using (var pixel = new Drawing.Bitmap(2, 2))
+            CaptureFile.WriteAtomic(tile, stream => pixel.Save(stream, Drawing.Imaging.ImageFormat.Png));
         sources.Single().Position = new ScreenPoint(padding, padding);
         sources.Single().OutputSize = new ScreenSize(width, height);
         sources.Add(new ImageRecordingSource(tile) { Position = new ScreenPoint(0, 0) });
