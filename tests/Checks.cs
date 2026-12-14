@@ -13,6 +13,8 @@ using Quishot;
 using Forms = System.Windows.Forms;
 using RectI = System.Drawing.Rectangle;
 
+[assembly: System.Runtime.InteropServices.DefaultDllImportSearchPaths(System.Runtime.InteropServices.DllImportSearchPath.System32)]
+
 internal static partial class Checks
 {
     private static readonly string Dir = Path.GetFullPath("artifacts/proof");
