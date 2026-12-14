@@ -56,6 +56,18 @@ Download the installer and `SHA256SUMS.txt` from the [same GitHub release](https
 - **For agent** includes local paths, which can reveal your Windows username. ZIP exports use relative names. Quishot checks file identity, size and last write time before exporting each item. This detects common changes and replacements without hashing large recordings. Inspect the contents yourself before sharing.
 - For a dependency check, run `dotnet restore tests -p:Platform=x64 -p:NuGetAuditMode=all` followed by `dotnet package list --project Quishot --include-transitive --vulnerable`. Also run the security and packaged checks above before releasing a new installer.
 
+## Automated release checks
+
+The [Windows workflow](../.github/workflows/security.yml) runs on pull requests to main, pushes to main, version tags, a weekly schedule and manual runs. It audits transitive NuGet packages, builds with .NET security analyzers, runs `--security` and checks the version and executable inside the installer. The interactive checks above still need a Windows desktop.
+
+Before publishing, wait for CodeQL and the Windows workflow to pass on the release commit. Push a tag matching the installer version. Download the **Quishot-Windows-x64** artifact from the successful tag run and verify the installer before attaching it to the release. Use the real tag in place of `vX.Y.Z`.
+
+```powershell
+gh attestation verify QuishotSetup.exe -R thefallofdev/quishot --signer-workflow thefallofdev/quishot/.github/workflows/security.yml --source-ref refs/tags/vX.Y.Z --deny-self-hosted-runners
+```
+
+The GitHub attestation ties the exact download to its build. Rebuilding, signing or otherwise changing the file changes its hash. Earlier local releases through v0.6.0 have checksums only. GitHub attestations do not supply a Windows publisher signature.
+
 ## Local diagnostics
 
 Quishot keeps the current and previous session in `%LOCALAPPDATA%\Quishot\session.log` and `session.previous.log`. It records startup, quit requests, Windows session endings, completed exits and unhandled exception types with Quishot method names. It omits exception messages, capture data, clipboard contents and window titles. A missing exit entry means shutdown did not finish logging. It cannot identify the cause of an external termination.
