@@ -22,10 +22,12 @@ dotnet run --project tests -c Release -p:Platform=x64 -- --sources
 dotnet run --project tests -c Release -p:Platform=x64 -- --capture
 dotnet run --project tests -c Release -p:Platform=x64 -- --package
 dotnet run --project tests -c Release -p:Platform=x64 -- --package-demo
+dotnet run --project tests -c Release -p:Platform=x64 -- --workflows
 ```
 
 - The `--ocr` and `--package` checks use the English Windows OCR language pack and compare actual recognized text. The app uses your Windows language preferences and falls back to an installed recognizer.
-- `--contrast` checks flattened annotations and decodes the recorded ring in a light/dark transition. `--demo` checks window isolation, framing and motion. `--package-demo` toggles both effects and checks the saved cursor against click and drag targets.
+- `--contrast` checks flattened annotations and decodes the recorded ring in a light/dark transition. `--demo` checks window isolation, framing and motion. `--package-demo` toggles both effects, drives the mouse along two curves and tracks the arrow in the encoded video.
+- `--workflows` exercises review and cancel, OCR after redaction, repeat capture, screenshot ZIPs, optional shortcuts and overlapping windows. `--package` also verifies the contents of full and frames-only ZIPs.
 - The optional `--mic` check records about three seconds from the default microphone, checks the AAC stream, reports its peak and deletes the clip. A zero peak means no detected signal.
 - The separate `--gallery` command refreshes the README screenshots using the WPF controls, sample app names, a demo wallpaper and a real recording frame. Use a 2560 × 1440 primary display and inspect every image before committing.
 - Settings live in `%LOCALAPPDATA%\Quishot`. Set `QUISHOT_HOME` for an isolated configuration. The `--tray` launch flag keeps the capture bar hidden. The optional startup entry is scoped to the signed-in Windows account.

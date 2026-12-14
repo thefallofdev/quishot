@@ -41,7 +41,7 @@ internal sealed class Hotkeys : IDisposable
         Failed.Clear();
         foreach (var (command, key) in prefs.Keys)
         {
-            if (key.Key == Key.None) continue;
+            if (key.Key == Key.None || (command == Command.Repeat && !prefs.RememberRegion)) continue;
             if (!Native.RegisterHotKey(handle, 100 + (int)command, 0x4000 | (uint)key.Mods, (uint)KeyInterop.VirtualKeyFromKey(key.Key)))
                 Failed.Add(command);
         }
@@ -57,34 +57,49 @@ internal sealed class Preferences : PanelWindow
     private readonly Hotkeys hotkeys;
     private readonly TextBlock message = Label("", 12, Muted);
     private Command? listening;
-    private static readonly string[] titles = ["Quick menu", "Capture region", "Capture window", "Capture screen", "Start / stop recording", "Mark moment", "Copy details for agent", "Copy text from region"];
+    private static readonly string[] titles = ["Quick menu", "Capture region", "Capture window", "Capture screen", "Start / stop recording", "Mark moment", "Copy details for agent", "Copy text from region", "Repeat last region", "Export for agent"];
+    private readonly Button[] tabs = new Button[3];
+    private readonly StackPanel[] pages = [new(), new(), new()];
 
-    public Preferences(Settings prefs, Hotkeys hotkeys, Action quit) : base("Quishot settings", 412, 564, taskbar: true)
+    public Preferences(Settings prefs, Hotkeys hotkeys, Action quit, Action? forgetRegion = null) : base("Quishot settings", 412, 544, taskbar: true)
     {
         this.prefs = prefs;
         this.hotkeys = hotkeys;
-        var content = new StackPanel { Margin = new Thickness(19, 13, 19, 15) };
-        Body.Child = content;
+        var shell = new DockPanel { Margin = new Thickness(19, 13, 19, 0) };
+        Body.Child = shell;
         var logo = new Image { Source = Branding.Wordmark, Width = 95, Stretch = Stretch.Uniform };
         System.Windows.Automation.AutomationProperties.SetName(logo, "Quishot");
         RenderOptions.SetBitmapScalingMode(logo, BitmapScalingMode.HighQuality);
         var title = Opposite(Row(logo, Gap(13), new Border { Background = Hairline, Width = 1, Height = 16 },
             Gap(13), Label("Settings", 14, Muted, true)), IconButton("close", "Close settings", Close));
-        content.Children.Add(title);
-        content.Children.Add(Section("Shortcuts"));
+        DockPanel.SetDock(title, Dock.Top);
+        shell.Children.Add(title);
+        var segments = Row();
+        foreach (var (name, i) in new[] { "General", "Capture", "Shortcuts" }.Select((name, i) => (name, i)))
+        {
+            var button = Button(name, name, () => SelectTab(i), 121);
+            button.ToolTip = null;
+            tabs[i] = button;
+            segments.Children.Add(button);
+        }
+        var tabsBar = Surface(segments, 12);
+        tabsBar.Margin = new Thickness(0, 13, 0, 12);
+        DockPanel.SetDock(tabsBar, Dock.Top);
+        shell.Children.Add(tabsBar);
+        var shortcuts = pages[2];
         foreach (var key in Enum.GetValues<Command>().OrderBy(k => k == Command.Text ? 0 : (int)k))
         {
-            var button = Button("", "Change shortcut", () => Listen(key), 151);
+            var button = Button("", "Change shortcut for " + titles[(int)key], () => Listen(key), 151);
             button.FontSize = 12;
             button.Background = Ink;
             buttons.Add(key, button);
             var row = Opposite(Label(titles[(int)key]), button);
-            row.Height = 33;
-            content.Children.Add(row);
+            row.Height = 34;
+            shortcuts.Children.Add(row);
         }
-        message.Height = 28;
-        content.Children.Add(message);
-        content.Children.Add(Rule());
+        message.Height = 32;
+        shortcuts.Children.Add(message);
+        var content = pages[0];
         var mics = Recording.Mics();
         var ids = new List<string?> { null };
         ids.AddRange(mics.Select(m => m.DeviceName));
@@ -105,7 +120,6 @@ internal sealed class Preferences : PanelWindow
         });
         var micRow = Opposite(Label("Microphone"), mic);
         micRow.Height = 46;
-        content.Children.Add(micRow);
         var folder = Label(System.IO.Path.GetFileName(prefs.Folder), 12);
         folder.MaxWidth = 205;
         var folderBtn = Button(Row(folder, Gap(8), Icon("folder")), "Change capture folder", () =>
@@ -136,17 +150,86 @@ internal sealed class Preferences : PanelWindow
         });
         automatic.ToolTip = "Start quietly in the tray when you sign in";
         automatic.HorizontalAlignment = HorizontalAlignment.Left;
-        automatic.Margin = new Thickness(-5, 4, 0, 7);
+        automatic.Margin = new Thickness(-5, 6, 0, 10);
         content.Children.Add(automatic);
         content.Children.Add(Rule());
+        var (edit, editHint) = AddToggle(content, "Edit after capture", "",
+            prefs.Edit, value => prefs.Edit = value);
+        edit.Margin = new Thickness(-5, 8, 0, 0);
+        void ApplyPrivacy(bool enabled)
+        {
+            edit.IsEnabled = !enabled;
+            editHint.Text = enabled ? "Privacy mode requires review before copying." : "Copy immediately, then open the editor.";
+        }
+        ApplyPrivacy(prefs.Privacy);
+        content.Children.Add(Rule());
+        content.Children.Add(Section("Recording"));
+        content.Children.Add(micRow);
+        AddToggle(content, "Demo background", "Frame Window and App recordings on a soft gradient.",
+            prefs.DemoBackground, value => prefs.DemoBackground = value);
+        AddToggle(content, "Smooth pointer", "Ease movement in the video, including clicks and drags.",
+            prefs.SmoothPointer, value => prefs.SmoothPointer = value);
+        var capture = pages[1];
+        capture.Children.Add(Section("Screenshots"));
+        AddToggle(capture, "Remember last region", "Repeat a region screenshot until you quit Quishot.",
+            prefs.RememberRegion, value =>
+            {
+                prefs.RememberRegion = value;
+                if (!value) forgetRegion?.Invoke();
+                hotkeys.Register();
+                Refresh();
+            });
+        AddToggle(capture, "Privacy mode", "Review screenshots and text before saving or copying.",
+            prefs.Privacy, value => { prefs.Privacy = value; ApplyPrivacy(value); });
+        capture.Children.Add(Rule());
+        capture.Children.Add(Section("Window picker"));
+        AddToggle(capture, "Highlight windows", "Dim the desktop and outline the window under the pointer.",
+            prefs.HighlightWindows, value => prefs.HighlightWindows = value);
+        capture.Children.Add(Rule());
+        capture.Children.Add(Section("Agent export"));
+        AddToggle(capture, "Include video in ZIP", "Turn off to share only marked frames and timestamps.",
+            prefs.IncludeVideo, value => prefs.IncludeVideo = value);
+
         var bottom = Opposite(Button("Quit Quishot", "Quit Quishot", () => { Close(); quit(); }),
             Button("Done", "Done", Close, 80, true));
         bottom.Height = 61;
-        content.Children.Add(bottom);
+        var footer = new StackPanel { Children = { Rule(), bottom } };
+        DockPanel.SetDock(footer, Dock.Bottom);
+        shell.Children.Add(footer);
+        var body = new Grid();
+        foreach (var page in pages) body.Children.Add(page);
+        shell.Children.Add(body);
         PreviewKeyDown += OnKey;
         Deactivated += (_, _) => { if (listening != null) Finish(); };
         Closed += (_, _) => { if (listening != null) Finish(); };
         Refresh();
+        SelectTab(hotkeys.Failed.Count > 0 ? 2 : 0);
+    }
+
+    internal void SelectTab(int index)
+    {
+        if (listening != null) Finish();
+        for (var i = 0; i < tabs.Length; ++i)
+        {
+            bool selected = i == index;
+            tabs[i].Background = selected ? Active : Brushes.Transparent;
+            tabs[i].Foreground = selected ? White : Muted;
+            pages[i].Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    private (Switch Toggle, TextBlock Hint) AddToggle(StackPanel panel, string label, string detail, bool value, Action<bool> change)
+    {
+        var toggle = new Switch(label, value, next => { change(next); prefs.Save(); })
+        {
+            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-5, 0, 0, 0)
+        };
+        var note = Label(detail, 12, Muted);
+        note.Margin = new Thickness(41, 0, 0, 13);
+        note.TextWrapping = TextWrapping.Wrap;
+        panel.Children.Add(toggle);
+        panel.Children.Add(note);
+        return (toggle, note);
     }
 
     private static TextBlock Section(string text)
@@ -168,7 +251,9 @@ internal sealed class Preferences : PanelWindow
     {
         foreach (var (key, button) in buttons)
         {
-            button.Content = listening == key ? "Press shortcut…" : prefs.Keys[key].Key == Key.None ? "Off" : prefs.Keys[key].ToString();
+            button.IsEnabled = key != Command.Repeat || prefs.RememberRegion;
+            button.Content = !button.IsEnabled ? "Enable in Capture" :
+                listening == key ? "Press shortcut…" : prefs.Keys[key].Key == Key.None ? "Off" : prefs.Keys[key].ToString();
             button.Foreground = listening == key ? Accent : hotkeys.Failed.Contains(key) ? Coral : White;
         }
         message.Foreground = hotkeys.Failed.Count > 0 && listening == null ? Coral : Muted;

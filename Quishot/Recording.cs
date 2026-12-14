@@ -7,6 +7,7 @@ namespace Quishot;
 // window capture with a screen crop, which could include an overlapping app.
 internal sealed class Recording : IDisposable
 {
+    private const int FramesPerSecond = 30;
     private readonly Recorder recorder;
     private readonly Target target;
     private readonly Func<PointI>? pointer;
@@ -70,7 +71,11 @@ internal sealed class Recording : IDisposable
             w += padding * 2;
             h += padding * 2;
         }
-        if (smoothPointer) motion = new PointerMotion();
+        if (smoothPointer)
+        {
+            motion = new PointerMotion();
+            tracker.Interval = TimeSpan.FromMilliseconds(8);
+        }
         Output = new Capture(path, target.Scope, w, h, []);
         var audio = new AudioOptions { IsAudioEnabled = voice, AudioSources = [] };
         if (voice)
@@ -97,7 +102,7 @@ internal sealed class Recording : IDisposable
             AudioOptions = audio,
             VideoEncoderOptions = new VideoEncoderOptions
             {
-                Framerate = 30,
+                Framerate = FramesPerSecond,
                 IsFixedFramerate = true,
                 IsHardwareEncodingEnabled = true,
                 IsMp4FastStartEnabled = true,
@@ -131,6 +136,13 @@ internal sealed class Recording : IDisposable
         recorder.OnFrameRecorded += (_, frame) =>
         {
             halo.Sample(recorder, frame.BitmapData);
+            if (motion != null)
+            {
+                PointI? tip;
+                int button;
+                lock (motion) tip = motion.Frame(Elapsed.TotalSeconds, 1d / FramesPerSecond, out button);
+                halo.Move(recorder, tip is PointI p ? new PointI(p.X - 32, p.Y - 32) : new PointI(-80, -80), button);
+            }
             Interlocked.Exchange(ref afterFrame, null)?.Invoke();
         };
         if (voice) recorder.OnAudioPacketRecorded += (_, e) => Peak = e.AudioData?.Gain ?? 0;
@@ -210,10 +222,18 @@ internal sealed class Recording : IDisposable
             double scale = Math.Min((double)(Output.Width - 2 * padding) / frame.Width, (double)(Output.Height - 2 * padding) / frame.Height);
             var pixel = new PointI((int)((point.X - frame.Left - frame.Width / 2d) * scale + Output.Width / 2d),
                                    (int)((point.Y - frame.Top - frame.Height / 2d) * scale + Output.Height / 2d));
-            if (motion != null) pixel = motion.Follow(pixel, Elapsed.TotalSeconds, button != 0);
+            if (motion != null)
+            {
+                lock (motion) motion.Sample(pixel, Elapsed.TotalSeconds, button);
+                return;
+            }
             offset = new PointI(pixel.X - 32, pixel.Y - 32);
         }
-        else motion?.Reset();
+        else if (motion != null)
+        {
+            lock (motion) motion.Reset();
+            return;
+        }
         halo.Move(recorder, offset, button);
     }
 

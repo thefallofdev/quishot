@@ -17,8 +17,11 @@ internal sealed class Controller : IDisposable
     private Capture? last;
     private Recording? recording;
     private RecordingBar? controls;
-    private bool busy, quitting;
-    private int lastChoice;
+    private bool busy, quitting, exporting;
+    private Choice? lastChoice;
+    private (RectI Bounds, string Displays)? region;
+    private static string Displays => string.Join("|", Forms.Screen.AllScreens
+        .OrderBy(s => s.DeviceName).Select(s => $"{s.DeviceName} {s.Bounds}"));
 
     public Controller(Settings prefs)
     {
@@ -80,7 +83,7 @@ internal sealed class Controller : IDisposable
         if (busy || recording != null || quitting || menu != null) return;
         if (settings != null) { settings.Activate(); return; }
         bar.Hide();
-        settings = new Preferences(prefs, hotkeys, Quit);
+        settings = new Preferences(prefs, hotkeys, Quit, () => region = null);
         settings.Closed += (_, _) => { settings = null; TrayLabel(); if (!quitting) Open(); };
         settings.Present(Here);
     }
@@ -132,6 +135,37 @@ internal sealed class Controller : IDisposable
         catch (Exception e) { Error(e); }
     }
 
+    private async void Export()
+    {
+        if (last is not { } capture) { Notice("Take a screenshot or record a clip first."); return; }
+        busy = exporting = true;
+        try
+        {
+            var before = ScreenText.GetClipboardSequenceNumber();
+            Notice("Preparing agent ZIP…");
+            var file = await Task.Run(() => AgentExport.Create(capture, prefs.Folder, prefs.IncludeVideo));
+            bool copied = await Clip.IfCurrent(() => Clipboard.SetFileDropList(new() { file }),
+                () => !quitting && ScreenText.GetClipboardSequenceNumber() == before);
+            Notice(copied ? "Agent ZIP copied" : "ZIP saved. A newer copy was kept.");
+        }
+        catch (FileNotFoundException) { Notice("A capture or marked frame is missing."); }
+        catch (Exception e) { Error(e); }
+        finally { busy = exporting = false; if (quitting) Application.Current.Shutdown(); }
+    }
+
+    private void Repeat()
+    {
+        if (!prefs.RememberRegion) { Notice("Enable Remember last region in Settings."); return; }
+        if (region is not { } previous) { Notice("Take a region screenshot first."); return; }
+        if (previous.Displays != Displays)
+        {
+            region = null;
+            Notice("Displays changed. Select a new region.");
+            return;
+        }
+        Begin(Scope.Region, false, true, repeat: previous.Bounds);
+    }
+
     private void Handle(Command command)
     {
         if (quitting) return;
@@ -149,6 +183,8 @@ internal sealed class Controller : IDisposable
         switch (command)
         {
             case Command.Brief: CopyBrief(); break;
+            case Command.Repeat: Repeat(); break;
+            case Command.Export: Export(); break;
             case Command.Record: Begin(prefs.RecordScope, true, true); break;
             case Command.Region: Begin(Scope.Region, false, true); break;
             case Command.Window: Begin(Scope.Window, false, true); break;
@@ -162,32 +198,29 @@ internal sealed class Controller : IDisposable
         toast?.Close();
         bar.Hide();
         var active = recording != null;
-        var quick = new QuickMenu(QuickMenu.Actions(active), active ? 0 : lastChoice);
+        var actions = QuickMenu.Actions(active, prefs.RememberRegion);
+        var quick = new QuickMenu(actions, active || lastChoice == null ? 0 : actions.IndexOf(lastChoice));
         menu = quick;
         Choice? choice;
         try { choice = quick.Pick(); }
         finally { menu = null; }
         if (choice == null) return;
+        if (!active) lastChoice = choice;
         if (active)
         {
             Native.DwmFlush();
             if (choice.Icon == "mark") Mark();
             else recording?.Stop();
         }
-        else if (choice.Icon == "text")
-        {
-            lastChoice = quick.Index;
-            Begin(Scope.Region, false, true, textOnly: true);
-        }
+        else if (choice.Action is Command action) Handle(action);
         else if (choice.Scope is Scope scope)
         {
-            lastChoice = quick.Index;
             Begin(scope, choice.Record, true);
         }
         else Open();
     }
 
-    private async void Begin(Scope scope, bool video, bool immediateScreen, bool textOnly = false)
+    private async void Begin(Scope scope, bool video, bool immediateScreen, bool textOnly = false, RectI? repeat = null)
     {
         if (busy || recording != null || quitting) return;
         busy = true;
@@ -200,7 +233,8 @@ internal sealed class Controller : IDisposable
             Native.DwmFlush();
             Target target;
             BitmapSource? bitmap = null;
-            if (scope == Scope.App)
+            if (repeat is RectI bounds) target = new Target(Scope.Region, bounds);
+            else if (scope == Scope.App)
             {
                 var apps = QuickMenu.Apps();
                 if (apps.Count == 0) { Notice("No app windows are available."); return; }
@@ -220,7 +254,7 @@ internal sealed class Controller : IDisposable
                 target = Target.Monitor(pointer);
             else
             {
-                var picker = new Picker(scope, textOnly);
+                var picker = new Picker(scope, textOnly, prefs.HighlightWindows);
                 if (picker.ShowDialog() != true || picker.Chosen == null) return;
                 target = picker.Chosen;
                 if (!video && target.Handle == 0) bitmap = picker.Crop(target.Bounds);
@@ -235,12 +269,38 @@ internal sealed class Controller : IDisposable
             else
             {
                 bitmap ??= target.Handle == 0 ? Native.Pixels(target.Bounds) : await WindowShot.Take(target);
+                var displays = scope == Scope.Region && !textOnly ? Displays : null;
+                // Before confirmation the unredacted bitmap stays in memory only.
+                // OCR uses the same review gate, even when invoked by shortcut.
+                if (prefs.Privacy)
+                {
+                    bitmap = Review(target, bitmap, textOnly, out _);
+                    if (bitmap == null) return;
+                }
                 if (textOnly) Notice(await ScreenText.CopyAsync(bitmap));
-                else await Snapshot(target, bitmap);
+                else
+                {
+                    await Snapshot(target, bitmap);
+                    if (prefs.RememberRegion && displays != null) region = (target.Bounds, displays);
+                }
             }
         }
         catch (Exception e) { Error(e); }
         finally { busy = false; if (quitting) Application.Current.Shutdown(); }
+    }
+
+    private BitmapSource? Review(Target target, BitmapSource bitmap, bool textOnly, out bool copiedText)
+    {
+        var area = Forms.Screen.FromRectangle(target.Bounds).WorkingArea;
+        editor = new Editor(bitmap, area, prefs.Privacy, textOnly);
+        try
+        {
+            Native.Place(editor, area);
+            bool confirmed = editor.ShowDialog() == true;
+            copiedText = editor.TextCopied;
+            return confirmed ? editor.Canvas.Flatten() : null;
+        }
+        finally { editor = null; }
     }
 
     private async Task Snapshot(Target target, BitmapSource bitmap)
@@ -252,24 +312,18 @@ internal sealed class Controller : IDisposable
         last = new Capture(file, target.Scope, bitmap.PixelWidth, bitmap.PixelHeight);
         bar.CanCopy = true;
         await clip;
-        if (prefs.Edit)
+        if (prefs.Edit && !prefs.Privacy)
         {
-            var area = Forms.Screen.FromRectangle(target.Bounds).WorkingArea;
-            editor = new Editor(bitmap, area);
-            try
+            var edited = Review(target, bitmap, false, out var copiedText);
+            if (edited != null)
             {
-                Native.Place(editor, area);
-                if (editor.ShowDialog() == true)
-                {
-                    bitmap = editor.Canvas.Flatten();
-                    var replacement = file + ".tmp";
-                    await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(bitmap)));
-                    File.Move(replacement, file, true);
-                    await Clip.Image(bitmap);
-                }
-                else if (editor.TextCopied) return;
+                bitmap = edited;
+                var replacement = file + ".tmp";
+                await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(bitmap)));
+                File.Move(replacement, file, true);
+                await Clip.Image(bitmap);
             }
-            finally { editor = null; }
+            else if (copiedText) return;
         }
         Notice("Screenshot copied", true, bitmap);
     }
@@ -322,7 +376,7 @@ internal sealed class Controller : IDisposable
         quitting = true;
         bar.Quitting = true;
         if (recording != null) recording.Stop();
-        else Application.Current.Shutdown();
+        else if (!exporting) Application.Current.Shutdown();
     }
 
     public void Dispose()

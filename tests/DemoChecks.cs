@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -38,16 +40,28 @@ internal static partial class Checks
         Native.SetForegroundWindow(fixtureHandle);
         if (WindowFromPoint(goal) != fixtureHandle || WindowFromPoint(end) != fixtureHandle)
             throw new Exception("Demo target is obscured");
-        Forms.Cursor.Position = goal;
+        async Task Glide(PointI from, PointI to, int arc)
+        {
+            for (var i = 1; i <= 40; i++)
+            {
+                double t = i / 40d;
+                var p = new PointI((int)Math.Round(from.X + (to.X - from.X) * t),
+                    (int)Math.Round(from.Y + (to.Y - from.Y) * t - Math.Sin(t * Math.PI) * arc));
+                if (WindowFromPoint(p) != fixtureHandle) throw new Exception("Demo path obstructed");
+                Forms.Cursor.Position = p;
+                await Task.Delay(13);
+            }
+        }
+        await Glide(center, goal, 38);
         if (Forms.Cursor.Position != goal) throw new Exception("Pointer moved outside the test");
         mouse_event(2, 0, 0, 0, 0);
         try
         {
-            await Task.Delay(50);
+            await Task.Delay(240);
             KeyPress(0x38);
             await Task.Delay(330);
-            Forms.Cursor.Position = end;
-            await Task.Delay(50);
+            await Glide(goal, end, -34);
+            await Task.Delay(240);
             KeyPress(0x38);
             await Task.Delay(300);
             Assert(Forms.Cursor.Position == end, "Physical pointer stays at drag target");
@@ -60,6 +74,7 @@ internal static partial class Checks
         var file = Clipboard.GetFileDropList()[0]!;
         Probe(file, false);
         File.Copy(file, Path.Combine(Dir, "window-demo.mp4"), true);
+        CheckGlide(file);
         int index = 0;
         foreach (var p in new[] { goal, end })
         {
@@ -76,6 +91,50 @@ internal static partial class Checks
         }
     }
 
+    private static void CheckGlide(string path)
+    {
+        // Recover the arrow from the encoded image. The moving ring and sun can
+        // both be as bright as the cursor, so match its dark outline as well.
+        var start = new ProcessStartInfo("ffmpeg") { UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true };
+        foreach (var arg in new[] { "-v", "error", "-i", path, "-vf", "crop=250:180:410:170", "-pix_fmt", "gray", "-f", "rawvideo", "-" })
+            start.ArgumentList.Add(arg);
+        using var decoder = Process.Start(start)!;
+        using var buffer = new MemoryStream();
+        decoder.StandardOutput.BaseStream.CopyTo(buffer);
+        decoder.WaitForExit();
+        const int stride = 250, length = stride * 180;
+        var pixels = buffer.ToArray();
+        var points = new List<PointI>();
+        PointI? Locate(int frame)
+        {
+            for (int y = 0; y < 160; y++)
+            for (int x = 0; x < 230; x++)
+            {
+                int i = frame + y * stride + x;
+                if (pixels[i] < 108 && pixels[i + 3 * stride + 1] > 210 && pixels[i + 8 * stride + 4] > 222 &&
+                    pixels[i + 9 * stride + 5] > 210 && pixels[i + 16 * stride] < 90 && pixels[i + 10 * stride + 2] > 210 &&
+                    pixels[i + 8 * stride + 11] < 80 && pixels[i + 5 * stride + 8] < 80 && pixels[i + stride + 3] < 80)
+                {
+                    return new PointI(x + 410, y + 170);
+                }
+            }
+            return null;
+        }
+        for (int frame = 0; frame + length <= pixels.Length; frame += length)
+            if (Locate(frame) is PointI point) points.Add(point);
+        Assert(decoder.ExitCode == 0 && points.Count >= pixels.Length / length * .9 && points.Count > 50,
+            $"Tracked the recorded arrow in {points.Count} of {pixels.Length / length} frames");
+        int click = points.FindIndex(p => p.X == 608 && p.Y == 225);
+        int end = points.FindLastIndex(p => p.X == 527 && p.Y == 297);
+        Assert(click > 0 && end > click, "Decoded click and drag targets in order");
+        var approach = points.Take(click).Distinct().ToArray();
+        var drag = points.Skip(click).Take(end - click).Distinct().ToArray();
+        Assert(approach.Length >= 12 && drag.Length >= 12 && approach.Any(p => p.X is > 510 and < 550 && p.Y < 250) &&
+            drag.Any(p => p.X is > 545 and < 577 && p.Y > 285), "Both curves retain intermediate positions away from the straight line");
+        var max = points.Zip(points.Skip(1), (a,b) => Math.Sqrt(Math.Pow(a.X-b.X, 2) + Math.Pow(a.Y-b.Y, 2))).Max();
+        Assert(max < 40, $"No large recorded jump, largest tracked step {max:F1} px");
+    }
+
     private static async Task DemoChecks()
     {
         var defaults = new Settings();
@@ -83,13 +142,21 @@ internal static partial class Checks
         var filter = new PointerMotion();
         var a = new PointI(0, 30);
         var b = new PointI(100, 30);
-        Assert(filter.Follow(a, .1, false) == a, "No fly-in");
-        var result = filter.Follow(b, .116, false);
-        Assert(result.X is >= 68 and < 100, "Smoothed motion has bounded lag");
-        Assert(filter.Follow(a, .132, true) == a && filter.Follow(b, .148, true) == b, "Clicks and drags are exact");
-        Assert(filter.Follow(a, .17, false) == a, "No overshoot after releasing");
+        PointI Follow(PointI p, double seconds, int button)
+        {
+            filter.Sample(p, seconds, button);
+            return filter.Render(seconds, out _)!.Value;
+        }
+        Assert(Follow(a, .1, 0) == a, "No fly-in");
+        var glide = Enumerable.Range(1, 14).Select(i => Follow(b, .1 + i * .016, i < 7 ? 1 : 0).X).ToArray();
+        Assert(glide[0] < 5 && glide[5] is > 40 and < 65 && glide[^1] == b.X &&
+            glide.Zip(glide.Skip(1), (l,r) => r-l).All(d => d is >= 0 and <= 15),
+            "A sudden click and release ease through intermediate positions without overshoot");
+        var jitter = Enumerable.Range(1, 40).Select(i => Follow(new PointI(100 + (i % 2 == 1 ? 4 : -4), 30),
+            .324 + i * .01, 0).X).Skip(20).ToList();
+        Assert(jitter.Max() - jitter.Min() <= 1, "Hand tremor reduced to one pixel or less");
         filter.Reset();
-        Assert(filter.Follow(b, .29, false) == b, "Re-entry starts at the actual pointer");
+        Assert(filter.Render(.99, out var held) == null && held == 0 && Follow(b, 1, 0) == b, "Re-entry starts at the actual pointer");
 
         var fixture = Fixture();
         var screen = Forms.Screen.AllScreens.FirstOrDefault(s => !s.Bounds.Contains(Forms.Cursor.Position)) ?? Forms.Screen.PrimaryScreen!;

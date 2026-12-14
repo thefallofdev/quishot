@@ -42,10 +42,15 @@ internal static partial class Checks
         Directory.CreateDirectory(Settings.Root);
         var previous = new Settings { Edit = true, Folder = "Custom folder" };
         previous.Keys.Remove(Command.Text);
+        previous.Keys.Remove(Command.Repeat);
+        previous.Keys.Remove(Command.Export);
         previous.Keys[Command.Brief] = new Shortcut(ModifierKeys.Control | ModifierKeys.Shift, Key.D2);
         previous.Keys[Command.Screen] = new Shortcut(ModifierKeys.None, Key.None);
         previous.Save();
         var migrated = Settings.Load();
+        Assert(!migrated.Privacy && migrated.RememberRegion && migrated.HighlightWindows && migrated.IncludeVideo &&
+            migrated.Keys[Command.Repeat].Key == Key.None && migrated.Keys[Command.Export].Key == Key.None,
+            "Existing profiles gain capture defaults without assigning new hotkeys");
         Assert(migrated.Edit && migrated.Folder == previous.Folder && migrated.Keys[Command.Screen].Key == Key.None
             && migrated.Keys[Command.Brief] == previous.Keys[Command.Brief] && migrated.Keys[Command.Text].Key == Key.None,
             "Existing preferences, disabled shortcuts and custom Ctrl + Shift + 2 preserved");

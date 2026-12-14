@@ -80,6 +80,8 @@ internal static class UI
 
     private static readonly Dictionary<string, string> Icons = new()
     {
+        ["repeat"] = "M4 10 A8.5 8.5 0 1 1 5 17 M4 4 V10 H10 M9 10 V16 H15 V10 H13",
+        ["export"] = "M4 11 V19 Q4 21 6 21 H18 Q20 21 20 19 V11 M12 15 V3 M7 8 L12 3 L17 8",
         ["Region"] = "M3 8 V5 Q3 3 5 3 H8 M16 3 H19 Q21 3 21 5 V8 M21 16 V19 Q21 21 19 21 H16 M8 21 H5 Q3 21 3 19 V16 M12 3 h.2 M3 12 v.2 M21 12 v.2 M12 21 h.2",
         ["Window"] = "M5 4 H19 Q22 4 22 7 V17 Q22 20 19 20 H5 Q2 20 2 17 V7 Q2 4 5 4Z M3 9 H21 M6 6.5 h.1 M9 6.5 h.1",
         ["App"] = "M4 3 H9 Q10 3 10 4 V9 Q10 10 9 10 H4 Q3 10 3 9 V4 Q3 3 4 3 Z M15 3 H20 Q21 3 21 4 V9 Q21 10 20 10 H15 Q14 10 14 9 V4 Q14 3 15 3Z M4 14 H9 Q10 14 10 15 V20 Q10 21 9 21 H4 Q3 21 3 20 V15 Q3 14 4 14 Z M15 14 H20 Q21 14 21 15 V20 Q21 21 20 21 H15 Q14 21 14 20 V15 Q14 14 15 14Z",
@@ -172,6 +174,8 @@ internal sealed class Switch : Button
 {
     private readonly Border track;
     private readonly TranslateTransform thumb = new();
+    private readonly Action<bool> sync;
+    public void Sync(bool current) => sync(current);
     public Switch(string label, bool value, Action<bool> changed) : this(label, value, next => { changed(next); return true; }) { }
 
     public Switch(string label, bool value, Func<bool, bool> changed)
@@ -204,6 +208,12 @@ internal sealed class Switch : Button
             }
             AutomationProperties.SetName(this, label + (value ? " on" : " off"));
         }
+        sync = current =>
+        {
+            if (current == value) return;
+            value = current;
+            Update(false);
+        };
         Click += (_, _) =>
         {
             if (!changed(!value)) return;

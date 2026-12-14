@@ -126,7 +126,10 @@ internal sealed class Markup : FrameworkElement
                 dc.DrawRoundedRectangle(null, pen, new Rect(a, b), line * 1.6, line * 1.6);
                 break;
             case Tool.Cover:
-                dc.DrawRectangle(Brushes.Black, null, new Rect(a, b));
+                // Fully cover edge pixels, even at fractional preview scales.
+                dc.DrawRectangle(Brushes.Black, null, new Rect(
+                    new Point(Math.Floor(Math.Min(a.X, b.X)), Math.Floor(Math.Min(a.Y, b.Y))),
+                    new Point(Math.Ceiling(Math.Max(a.X, b.X)), Math.Ceiling(Math.Max(a.Y, b.Y)))));
                 break;
             case Tool.Pen:
                 var path = new StreamGeometry();
@@ -176,7 +179,7 @@ internal sealed class Editor : PanelWindow
 
     internal async void CopyText()
     {
-        if (reading != null || !IsVisible) return;
+        if (reading != null || !IsVisible || !copyText.IsVisible) return;
         using var request = new CancellationTokenSource();
         reading = request;
         copyText.IsEnabled = false;
@@ -199,7 +202,7 @@ internal sealed class Editor : PanelWindow
         }
     }
 
-    public Editor(BitmapSource image, RectI area)
+    public Editor(BitmapSource image, RectI area, bool privacy = false, bool textOnly = false)
         : base("Edit screenshot", Math.Min(Math.Max(680, image.PixelWidth + 34), Math.Min(1120, area.Width * .8)),
             Math.Min(Math.Max(320, image.PixelHeight + 120), Math.Min(820, area.Height * .79)), taskbar: true)
     {
@@ -207,8 +210,11 @@ internal sealed class Editor : PanelWindow
         var tools = Row();
         var buttons = new List<Button>();
         string[] names = ["arrow", "box", "pen", "step", "hide"];
-        string[] titles = ["Arrow · Left drag", "Rectangle · Right drag anytime", "Freehand", "Numbered step", "Cover area · Original was already copied"];
-        void ShowHint() => hint.Text = $"Left {(Canvas.Tool == Tool.Step ? "click" : "drag")}   {Canvas.Tool}       ·       Right drag   Box";
+        string[] titles = ["Arrow · Left drag", "Rectangle · Right drag anytime", "Freehand", "Numbered step",
+            privacy ? "Cover area · Drag to redact" : "Cover area · Original was already copied"];
+        void ShowHint() => hint.Text = privacy
+            ? (textOnly ? "Review before OCR   ·   Only text will be copied" : "Privacy mode   ·   Nothing copied or saved yet")
+            : $"Left {(Canvas.Tool == Tool.Step ? "click" : "drag")}   {Canvas.Tool}       ·       Right drag   Box";
         void Choose(Tool tool)
         {
             Canvas.Tool = tool;
@@ -225,7 +231,8 @@ internal sealed class Editor : PanelWindow
             buttons.Add(button);
             tools.Children.Add(button);
         }
-        Choose(Tool.Arrow);
+        Choose(privacy ? Tool.Cover : Tool.Arrow);
+        if (privacy) hint.Foreground = Accent;
         var colors = Row();
         var dots = new List<Border>();
         var automatic = Button("Auto", "Choose a contrasting color for each annotation", null, 47);
@@ -259,22 +266,29 @@ internal sealed class Editor : PanelWindow
         };
         Closed += (_, _) => reading?.Cancel();
         var left = Row(Surface(tools), Gap(9), colors, Gap(9), new Border { Width = 1, Height = 17, Background = Hairline }, Gap(9), undo, redo);
-        var right = Row(Button("Cancel", "Keep original", Close), Gap(9), Button("Copy & save", "Copy and save changes   Enter", () => DialogResult = true, 111, true));
+        var cancel = Button("Cancel", privacy ? "Discard capture" : "Keep original", Close);
+        var right = Row(cancel, Gap(9),
+            Button(textOnly ? "Copy text" : "Copy & save", textOnly ? "Copy reviewed text   Enter" : "Copy and save changes   Enter",
+                () => DialogResult = true, 111, true));
         var top = Opposite(left, right);
         top.Margin = new Thickness(0, 0, 0, 14);
         DockPanel.SetDock(top, Dock.Top);
         var view = new Viewbox { Stretch = Stretch.Uniform, Child = Canvas, ClipToBounds = true };
         copyText = Button(Row(Icon("text", 16), Gap(6), "Copy text".AsLabel()), "Copy text from this screenshot", CopyText);
         copyText.Foreground = White;
-        var footer = Opposite(hint, Row(Label($"{image.PixelWidth} × {image.PixelHeight}", 12, Muted),
-            Gap(12), new Border { Width = 1, Height = 14, Background = Hairline }, Gap(7), copyText));
+        var size = Label($"{image.PixelWidth} × {image.PixelHeight}", 12, Muted);
+        var footer = Opposite(hint, privacy ? size : Row(size, Gap(12),
+            new Border { Width = 1, Height = 14, Background = Hairline }, Gap(7), copyText));
         footer.Margin = new Thickness(2, 7, 0, -6);
         DockPanel.SetDock(footer, Dock.Bottom);
         Body.Child = new DockPanel { Margin = new Thickness(15), Children = { top, footer, Surface(view, 9, 7) } };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) Close();
-            else if (e.Key == Key.Enter || (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.S or Key.C)) DialogResult = true;
+            else if (Canvas.IsMouseCaptured) { e.Handled = true; return; }
+            else if (e.Key == Key.Enter && cancel.IsKeyboardFocused) Close();
+            else if ((e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None) ||
+                (!privacy && Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.S or Key.C)) DialogResult = true;
             else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Z) Canvas.Undo();
             else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Y) Canvas.Redo();
             else return;

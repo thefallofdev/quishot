@@ -103,10 +103,19 @@ internal static partial class Checks
         await Drag(Forms.Cursor.Position, Forms.Cursor.Position);
     }
 
-    private static async Task Package(bool demoOnly = false)
+    private static async Task Package(bool demoOnly = false, bool workflows = false)
     {
         if (Process.GetProcessesByName("Quishot").Length > 0) throw new Exception("Exit any running Quishot before the interactive test.");
         var prefs = new Settings { Edit = true, Folder = Path.Combine(Settings.Root, "shots") };
+        if (workflows)
+        {
+            prefs.Edit = false;
+            prefs.Privacy = true;
+            prefs.Keys[Command.Repeat] = new Shortcut(System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift, System.Windows.Input.Key.F8);
+            prefs.Keys[Command.Export] = new Shortcut(System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift, System.Windows.Input.Key.F9);
+            prefs.Folder = Path.Combine(Settings.Root, "workflow-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(prefs.Folder);
+        }
         prefs.Save();
         var original = Forms.Cursor.Position;
         var clipboard = Clipboard.GetDataObject();
@@ -134,6 +143,7 @@ internal static partial class Checks
             var rect = Native.Frame(bar);
             File.WriteAllBytes(Path.Combine(Dir, "live.png"), Capture.Png(Native.Pixels(rect)));
             await Drag(new PointI(canvas.X + 100, canvas.Y + 100), new PointI(canvas.X + 100, canvas.Y + 100)); Forms.Cursor.Position = center;
+            if (workflows) { await ReviewChecks(fixture, center, prefs.Folder); return; }
             await CheckDismissal(center);
             await Quick(1);
             await WaitFor("Select Window");
@@ -192,6 +202,7 @@ internal static partial class Checks
             await Task.Delay(200);
             Assert(Clipboard.GetText() == summary, "Agent shortcut copies the saved timeline");
             File.Copy(video, Path.Combine(Dir, "live.mp4"), true);
+            await RecordingExport(video, mark);
             await PackagedText(fixture, center, prefs.Folder);
         }
         finally
@@ -241,8 +252,8 @@ internal static partial class Checks
         await Task.Delay(180);
         Native.SetForegroundWindow(fixtureHandle);
         var count = Directory.GetFiles(folder).Length;
-        // The last selected action was Record region (index 4).
-        await Quick(-5);
+        // The last selected action was Export for agent.
+        await Quick(1);
         await WaitFor("Select Region");
         await Drag(start, end);
         await Verify("Quick menu copies two lines from real pixels");

@@ -28,6 +28,15 @@ internal static class Native
     [DllImport("user32.dll")]
     internal static extern bool IsIconic(nint hwnd);
     [DllImport("user32.dll")]
+    private static extern bool EnumWindows(WindowCallback callback, nint data);
+    private delegate bool WindowCallback(nint hwnd, nint data);
+    public static Dictionary<nint, int> WindowOrder()
+    {
+        var order = new Dictionary<nint, int>();
+        EnumWindows((hwnd, _) => { order[hwnd] = order.Count; return true; }, 0);
+        return order;
+    }
+    [DllImport("user32.dll")]
     internal static extern bool SetForegroundWindow(nint hwnd);
     [DllImport("user32.dll")]
     internal static extern bool ShowWindowAsync(nint hwnd, int command);

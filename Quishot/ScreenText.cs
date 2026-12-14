@@ -11,7 +11,7 @@ internal static class ScreenText
     internal const string Empty = "No text found. Try a tighter selection.";
 
     [DllImport("user32.dll")]
-    private static extern uint GetClipboardSequenceNumber();
+    internal static extern uint GetClipboardSequenceNumber();
 
     // Keep all pixel conversion and recognition off the UI thread. A frozen
     // snapshot also ensures the engine sees exactly the version the user chose.
@@ -53,7 +53,8 @@ internal static class ScreenText
         if (string.IsNullOrWhiteSpace(text)) return Empty;
         try
         {
-            bool copied = await Clip.TextIfCurrent(text, () => !token.IsCancellationRequested && before == GetClipboardSequenceNumber());
+            bool copied = await Clip.IfCurrent(() => Clipboard.SetText(text),
+                () => !token.IsCancellationRequested && before == GetClipboardSequenceNumber());
             return copied ? Copied : "A newer copy was kept.";
         }
         catch (ExternalException) { return "Clipboard busy. Try Copy text again."; }

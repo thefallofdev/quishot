@@ -1,4 +1,5 @@
 using ScreenRecorderLib;
+using System.Windows.Media.Animation;
 using static Quishot.UI;
 
 namespace Quishot;
@@ -8,10 +9,12 @@ internal sealed class Picker : Window
     private readonly RectI desktop = Forms.SystemInformation.VirtualScreen;
     private readonly Scope scope;
     private readonly bool textOnly;
+    private readonly bool highlight;
     private readonly PointI origin;
-    private readonly List<(Target Target, string Name)> windows = [];
+    private readonly IReadOnlyList<(Target Target, string Name)> windows = [];
     private readonly System.Windows.Shapes.Path shade = new() { Fill = Color("#75090910") };
     private readonly Border outline = new() { BorderBrush = White, BorderThickness = new Thickness(1.5) };
+    private readonly Border edge = new() { BorderBrush = Color("#A5171426"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12) };
     private readonly TextBlock hint = Label("", 13, White, true);
     private readonly Border badge;
     private PointI? start;
@@ -19,16 +22,34 @@ internal sealed class Picker : Window
     public Target? Chosen { get; private set; }
     public BitmapSource Frozen { get; }
 
-    public Picker(Scope scope, bool textOnly = false)
+    private static List<(Target, string)> VisibleWindows()
+    {
+        var order = Native.WindowOrder();
+        return Recorder.GetWindows().Where(w => w.Pid != Environment.ProcessId && !Native.IsIconic(w.Handle))
+            .OrderBy(w => order.GetValueOrDefault(w.Handle, int.MaxValue))
+            .Select(w => (new Target(Scope.Window, Native.Frame(w.Handle), w.Handle), w.Title)).ToList();
+    }
+
+    public Picker(Scope scope, bool textOnly = false, bool highlightWindows = true,
+        IReadOnlyList<(Target, string)>? candidates = null)
     {
         this.scope = scope;
         this.textOnly = textOnly;
+        highlight = scope == Scope.Window && highlightWindows;
         Title = "Select " + scope;
         origin = desktop.Location;
         if (scope == Scope.Window)
         {
-            foreach (var w in Recorder.GetWindows().Where(w => w.Pid != Environment.ProcessId && !Native.IsIconic(w.Handle)))
-                windows.Add((new Target(Scope.Window, Native.Frame(w.Handle), w.Handle), w.Title));
+            windows = candidates ?? VisibleWindows();
+            if (highlight)
+            {
+                outline.BorderBrush = Color("#F2E8E2FF");
+                outline.BorderThickness = new Thickness(2);
+                outline.CornerRadius = new CornerRadius(11);
+                outline.Background = Color("#11C5B6FF");
+                shade.Fill = Color("#850D0B18");
+            }
+            else shade.Visibility = outline.Visibility = Visibility.Collapsed;
         }
         Frozen = Native.Pixels(desktop);
         WindowStyle = WindowStyle.None;
@@ -49,7 +70,8 @@ internal sealed class Picker : Window
             Child = hint,
             MaxWidth = 430
         };
-        var canvas = new Canvas { Children = { shade, outline, badge } };
+        edge.Visibility = Visibility.Collapsed;
+        var canvas = new Canvas { Children = { shade, edge, outline, badge } };
         Content = new Grid { Children = { image, canvas } };
         SourceInitialized += (_, _) => Fit();
         Loaded += (_, _) => { Fit(); Update(); Activate(); };
@@ -104,12 +126,14 @@ internal sealed class Picker : Window
     private void Update()
     {
         var p = Forms.Cursor.Position;
+        var before = hovered;
         string text;
         if (scope == Scope.Window)
         {
             var match = windows.FirstOrDefault(item => item.Target.Bounds.Contains(p));
             hovered = match.Target;
             text = match.Name ?? "Click a window";
+            if (text.Length > 48) text = text[..47].TrimEnd() + "…";
         }
         else if (scope == Scope.Screen)
         {
@@ -128,16 +152,41 @@ internal sealed class Picker : Window
         var screen = new Rect(0, 0, desktop.Width / dpi, desktop.Height / dpi);
         var selection = hovered?.Bounds ?? RectI.Empty;
         var area = new Rect((selection.X - origin.X) / dpi, (selection.Y - origin.Y) / dpi, selection.Width / dpi, selection.Height / dpi);
-        shade.Data = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(screen), new RectangleGeometry(area));
-        Canvas.SetLeft(outline, area.X);
-        Canvas.SetTop(outline, area.Y);
-        outline.Width = area.Width;
-        outline.Height = area.Height;
+        if (scope != Scope.Window || before != hovered || shade.Data == null)
+        {
+            double radius = highlight ? 11 : 0;
+            shade.Data = new CombinedGeometry(GeometryCombineMode.Exclude, new RectangleGeometry(screen),
+                new RectangleGeometry(area, radius, radius));
+            Canvas.SetLeft(outline, area.X);
+            Canvas.SetTop(outline, area.Y);
+            outline.Width = area.Width;
+            outline.Height = area.Height;
+            if (highlight)
+            {
+                edge.Visibility = hovered == null ? Visibility.Collapsed : Visibility.Visible;
+                Canvas.SetLeft(edge, area.X - 1);
+                Canvas.SetTop(edge, area.Y - 1);
+                edge.Width = area.Width + 2;
+                edge.Height = area.Height + 2;
+                // Never tween the bounds across other windows. Only fade the rim.
+                if (hovered != null && SystemParameters.ClientAreaAnimation)
+                    outline.BeginAnimation(OpacityProperty, new DoubleAnimation(.45, 1, TimeSpan.FromMilliseconds(110))
+                    { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+            }
+        }
         hint.Text = text + "     ·     Esc to cancel";
         badge.Measure(new Size(430, 80));
         var display = Forms.Screen.FromPoint(p).Bounds;
         var x = Math.Clamp((p.X - origin.X) / dpi + 18, (display.Left - origin.X) / dpi + 8, (display.Right - origin.X) / dpi - badge.DesiredSize.Width - 8);
         var y = (p.Y - origin.Y) / dpi + 23;
+        if (highlight && hovered != null)
+        {
+            var visible = Rect.Intersect(area, new Rect((display.Left - origin.X) / dpi, (display.Top - origin.Y) / dpi,
+                display.Width / dpi, display.Height / dpi));
+            x = Math.Clamp(visible.X + (visible.Width - badge.DesiredSize.Width) / 2, (display.Left - origin.X) / dpi + 8,
+                (display.Right - origin.X) / dpi - badge.DesiredSize.Width - 8);
+            y = Math.Max((display.Top - origin.Y) / dpi + 8, visible.Bottom - badge.DesiredSize.Height - 16);
+        }
         if (y + badge.DesiredSize.Height > (display.Bottom - origin.Y) / dpi - 8) y -= badge.DesiredSize.Height + 42;
         Canvas.SetLeft(badge, x);
         Canvas.SetTop(badge, y);

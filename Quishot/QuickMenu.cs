@@ -5,7 +5,7 @@ using static Quishot.UI;
 namespace Quishot;
 
 internal record Choice(string Title, string Icon, string? Section = null, Scope? Scope = null, bool Record = false,
-    Target? Target = null, string? Subtitle = null);
+    Target? Target = null, string? Subtitle = null, Command? Action = null);
 
 internal sealed class QuickMenu : PanelWindow
 {
@@ -21,7 +21,7 @@ internal sealed class QuickMenu : PanelWindow
     public int Index { get; private set; }
     public Choice? Result { get; private set; }
 
-    public static List<Choice> Actions(bool active)
+    public static List<Choice> Actions(bool active, bool rememberRegion = true)
     {
         if (active) return [new("Mark moment", "mark", "Recording"), new("Stop recording", "stop")];
         var choices = new List<Choice>();
@@ -30,7 +30,9 @@ internal sealed class QuickMenu : PanelWindow
                 choices.Add(new Choice(scope.ToString(), scope.ToString(),
                     scope == Scope.Region ? video ? "Record" : "Screenshot" : null, scope, video));
         choices.Add(new("Capture bar", "settings"));
-        choices.Add(new("Copy text", "text"));
+        if (rememberRegion) choices.Add(new("Repeat last region", "repeat", Action: Command.Repeat));
+        choices.Add(new("Export for agent", "export", Action: Command.Export));
+        choices.Add(new("Copy text", "text", Action: Command.Text));
         return choices;
     }
 

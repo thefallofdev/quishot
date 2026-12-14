@@ -7,7 +7,8 @@ internal sealed class CaptureBar : PanelWindow
     private readonly Settings prefs;
     private readonly Button shot, movie, action, brief;
     private readonly Button[] choices = new Button[4];
-    private readonly Switch edit, mic, backdrop;
+    private readonly Switch edit, mic, backdrop, smoothing;
+    private readonly StackPanel review = Row(Icon("hide", 17, Accent), Gap(8), Label("Privacy mode", 13, Accent, true));
     private readonly StackPanel demoOptions;
     private bool recording;
     private Scope photoScope;
@@ -45,11 +46,13 @@ internal sealed class CaptureBar : PanelWindow
         mic.ToolTip = "Use the microphone selected in Settings";
         backdrop = new Switch("Demo background", prefs.DemoBackground, value => { prefs.DemoBackground = value; prefs.Save(); });
         ToolTipService.SetShowOnDisabled(backdrop, true);
-        var smoothing = new Switch("Smooth pointer", prefs.SmoothPointer, value => { prefs.SmoothPointer = value; prefs.Save(); });
-        smoothing.ToolTip = "Record a smooth arrow that snaps to clicks and drags";
+        smoothing = new Switch("Smooth pointer", prefs.SmoothPointer, value => { prefs.SmoothPointer = value; prefs.Save(); });
+        smoothing.ToolTip = "Ease recorded movement and soften jitter, including clicks and drags";
         demoOptions = Row(backdrop, Gap(12), smoothing);
         demoOptions.Margin = new Thickness(-4, 8, 0, 0);
-        var switches = new Grid { Children = { edit, mic }, Margin = new Thickness(-4, 0, 0, 0) };
+        review.ToolTip = "Review before copying or saving. Change this in Capture settings.";
+        review.Margin = new Thickness(6, 0, 0, 0);
+        var switches = new Grid { Children = { edit, mic, review }, Margin = new Thickness(-4, 0, 0, 0) };
         action = Button("Capture", "Capture", () => Requested?.Invoke(Current, recording), 123, true);
         action.IsDefault = true;
         var bottom = Opposite(switches, action);
@@ -82,6 +85,12 @@ internal sealed class CaptureBar : PanelWindow
     public bool CanCopy { set => brief.IsEnabled = value; }
     public void Refresh()
     {
+        edit.Sync(prefs.Edit);
+        mic.Sync(prefs.Voice);
+        backdrop.Sync(prefs.DemoBackground);
+        smoothing.Sync(prefs.SmoothPointer);
+        edit.Visibility = recording || prefs.Privacy ? Visibility.Collapsed : Visibility.Visible;
+        review.Visibility = recording || !prefs.Privacy ? Visibility.Collapsed : Visibility.Visible;
         for (int i = 0; i < 4; i++)
         {
             var choice = choices[i];
@@ -118,7 +127,6 @@ internal sealed class CaptureBar : PanelWindow
         movie.Foreground = video ? White : Muted;
         shot.Background = video ? Brushes.Transparent : Active;
         movie.Background = video ? Active : Brushes.Transparent;
-        edit.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
         mic.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
         action.Content = Row(Label(video ? "Record" : "Capture", 13, Ink, true), Gap(13), Icon("return", 16, Color("#66666D")));
         Refresh();

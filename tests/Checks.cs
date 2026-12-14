@@ -133,9 +133,36 @@ internal static partial class Checks
         using (var keys = new Hotkeys(bar, prefs))
         {
             Console.WriteLine("Conflicts: " + string.Join(", ", keys.Failed));
-            var settings = new Preferences(prefs, keys, () => { });
+            bool forgotten = false;
+            var settings = new Preferences(prefs, keys, () => { }, () => forgotten = true);
             settings.Present(screen);
-            await Proof(settings, "settings");
+            int index = 0;
+            foreach (var name in new[] { "settings", "settings-capture", "shortcuts" })
+            {
+                settings.SelectTab(index++);
+                await Proof(settings, name);
+                foreach (var button in Descendants(settings).OfType<Button>().Where(b => b.IsVisible))
+                {
+                    var p = button.TranslatePoint(new Point(button.ActualWidth, button.ActualHeight), settings);
+                    if (p.X > settings.ActualWidth - PanelWindow.Shadow || p.Y > settings.ActualHeight - PanelWindow.Shadow)
+                        throw new Exception($"Button overflow on {name} at {p}");
+                }
+                Assert(!Descendants(settings).OfType<TextBlock>().Any(t => t.IsVisible && t.ActualHeight < 1),
+                    $"Settings page {name} fits the panel");
+            }
+            settings.SelectTab(1);
+            settings.UpdateLayout();
+            foreach (var toggle in Descendants(settings).OfType<Switch>().Where(t => t.IsVisible).ToList())
+                toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var saved = Settings.Load();
+            Assert(forgotten && !saved.RememberRegion && saved.Privacy && !saved.HighlightWindows && !saved.IncludeVideo,
+                "Capture settings persist and disabling region memory clears the selection");
+            Assert(!QuickMenu.Actions(false, saved.RememberRegion).Any(c => c.Action == Command.Repeat), "Repeat leaves quick menu when disabled");
+            settings.SelectTab(2);
+            settings.UpdateLayout();
+            Assert(!Descendants(settings).OfType<Button>().Single(b =>
+                System.Windows.Automation.AutomationProperties.GetName(b) == "Change shortcut for Repeat last region").IsEnabled,
+                "Repeat shortcut follows region memory");
             settings.Close();
         }
         var quick = new QuickMenu(QuickMenu.Actions(false));
@@ -145,7 +172,7 @@ internal static partial class Checks
         quick.Wheel(-120);
         Assert(quick.Index == 2, "Wheel moves selection to App");
         quick.Wheel(360);
-        Assert(quick.Index == 9 && QuickMenu.Actions(false)[quick.Index].Title == "Copy text", "Wheel wraps to Copy text");
+        Assert(quick.Index == QuickMenu.Actions(false).Count - 1 && QuickMenu.Actions(false)[quick.Index].Title == "Copy text", "Wheel wraps to Copy text");
         quick.Close();
         var toast = new Feedback("Screenshot copied", () => { }, () => { }, () => { });
         toast.Present(screen);
@@ -195,6 +222,7 @@ internal static partial class Checks
         if (args.Contains("--ui")) { await UIProof(); return; }
         if (args.Contains("--package")) { await Package(); return; }
         if (args.Contains("--package-demo")) { await Package(demoOnly: true); return; }
+        if (args.Contains("--workflows")) { await Package(workflows: true); return; }
         if (args.Contains("--sources")) { await Sources(); return; }
         var window = Fixture();
         await Task.Delay(450);

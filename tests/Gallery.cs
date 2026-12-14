@@ -78,7 +78,7 @@ internal static partial class Checks
         var choices = QuickMenu.Actions(false);
         var quick = new QuickMenu(choices, choices.FindIndex(choice => choice.Icon == "text"));
         await ShowPanel(quick);
-        SaveShot("quick-menu", Scene(849, (quick, 0, 0)));
+        SaveShot("quick-menu", Scene(957, (quick, 0, 0)));
         quick.Close();
 
         var apps = new QuickMenu(new List<Choice> {
@@ -96,7 +96,13 @@ internal static partial class Checks
         {
             var settings = new Preferences(prefs, keys, () => { });
             await ShowPanel(settings);
-            SaveShot("settings", Scene(1110, (settings, 0, 0)));
+            int i = 0;
+            foreach (var page in new[] { "settings", "settings-capture", "shortcuts" })
+            {
+                settings.SelectTab(i++);
+                await Task.Delay(70);
+                SaveShot(page, Scene(1100, (settings, 0, 0)));
+            }
             settings.Close();
         }
         bar.Close();
@@ -123,6 +129,16 @@ internal static partial class Checks
         await Task.Delay(80);
         SaveShot("editor", Scene(1216, (edit, 0, 0)));
         edit.Close();
+
+        var sample = Raster(OcrContent(true, 26, "Deploy preview    /    atlas\r\n\r\nContact     robin@example.org\r\nStatus       Awaiting review"), 720, 305);
+        var review = new Editor(sample, new RectI(0, 0, 1440, 900), privacy: true);
+        await ShowPanel(review);
+        review.Canvas.Begin(new Point(277, 148));
+        review.Canvas.Move(new Point(550, 191));
+        review.Canvas.End();
+        await Task.Delay(70);
+        SaveShot("privacy", Scene(978, (review, 0, 0)));
+        review.Close();
 
         var feedback = new Feedback("Recording copied", () => { }, () => { });
         await ShowPanel(feedback);
@@ -225,14 +241,51 @@ internal static partial class Checks
             Native.SetWindowPos(hwnd, -1, area.Left + 100, area.Top + 52, 1440, 900, 0x10);
             await Task.Delay(250);
             await RegionScene(Native.Frame(hwnd));
+            await WindowScene(Native.Frame(hwnd));
         }
         finally { Forms.Cursor.Position = original; backdrop.Close(); }
+    }
+
+    private static async Task WindowScene(RectI rect)
+    {
+        var view = Fixture();
+        var handle = new WindowInteropHelper(view).Handle;
+        try
+        {
+            Native.Place(view, rect);
+            Forms.Cursor.Position = new PointI(rect.Left + 690, rect.Top + 315);
+            await Task.Delay(220);
+            if (WindowFromPoint(Forms.Cursor.Position) != handle) throw new Exception("Sample window obscured");
+            var target = new Target(Scope.Window, Native.Frame(handle), handle);
+            var picker = new Picker(Scope.Window, candidates: [(target, "Alpine dusk")]);
+            TextOptions.SetTextFormattingMode(picker, TextFormattingMode.Ideal);
+            picker.Show();
+            await Task.Delay(250);
+            SaveShot("window", PickerImage(picker, rect));
+            picker.Close();
+        }
+        finally { view.Close(); }
+    }
+
+    private static BitmapSource PickerImage(Picker picker, RectI rect)
+    {
+        var bounds = Forms.SystemInformation.VirtualScreen;
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            var crop = new Rect(rect.X - bounds.X, rect.Y - bounds.Y, rect.Width, rect.Height);
+            var brush = new VisualBrush(picker) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = crop, Stretch = Stretch.Fill };
+            dc.DrawRectangle(brush, null, new Rect(0, 0, 1440, 900));
+        }
+        var shot = new RenderTargetBitmap(Width, Height, 192, 192, PixelFormats.Pbgra32);
+        shot.Render(visual);
+        shot.Freeze();
+        return shot;
     }
 
     private static async Task RegionScene(RectI rect)
     {
         var picker = new Picker(Scope.Region);
-        var bounds = Forms.SystemInformation.VirtualScreen;
         TextOptions.SetTextFormattingMode(picker, TextFormattingMode.Ideal);
         var result = new TaskCompletionSource<BitmapSource>();
         picker.Loaded += async (_, _) =>
@@ -250,17 +303,7 @@ internal static partial class Checks
                 await Task.Delay(80);
                 Forms.Cursor.Position = new PointI(start.X + 916, start.Y + 526);
                 await Task.Delay(130);
-                var visual = new DrawingVisual();
-                using (var dc = visual.RenderOpen())
-                {
-                    var crop = new Rect(rect.X - bounds.X, rect.Y - bounds.Y, rect.Width, rect.Height);
-                    var brush = new VisualBrush(picker) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = crop, Stretch = Stretch.Fill };
-                    dc.DrawRectangle(brush, null, new Rect(0, 0, 1440, 900));
-                }
-                var shot = new RenderTargetBitmap(Width, Height, 192, 192, PixelFormats.Pbgra32);
-                shot.Render(visual);
-                shot.Freeze();
-                result.TrySetResult(shot);
+                result.TrySetResult(PickerImage(picker, rect));
             }
             catch (Exception ex) { result.TrySetException(ex); }
             finally
