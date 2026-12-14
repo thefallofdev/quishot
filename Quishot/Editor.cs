@@ -1,0 +1,220 @@
+using static Quishot.UI;
+
+namespace Quishot;
+
+internal enum Tool { Arrow, Box, Pen, Step, Cover }
+
+internal sealed class Markup : FrameworkElement
+{
+    private sealed record Mark(Tool Tool, Brush Brush, List<Point> Points, int Number);
+    private readonly List<Mark> marks = [];
+    private readonly Stack<Mark> future = [];
+    private readonly BitmapSource bitmap;
+    private readonly double line;
+    private Mark? current;
+    private MouseButton? drawingButton;
+    public Tool Tool { get; set; }
+    public Brush Paint { get; set; } = Color("#FF534B");
+    public bool CanUndo => marks.Count > 0;
+    public bool CanRedo => future.Count > 0;
+    public event Action? Changed;
+
+    public Markup(BitmapSource bitmap)
+    {
+        this.bitmap = bitmap;
+        Width = bitmap.PixelWidth;
+        Height = bitmap.PixelHeight;
+        line = Math.Clamp(Math.Max(Width, Height) / 370, 3, 12);
+        Cursor = Cursors.Cross;
+        MouseDown += (_, e) =>
+        {
+            if (drawingButton != null || e.ChangedButton is not (MouseButton.Left or MouseButton.Right)) return;
+            if (!CaptureMouse()) return;
+            drawingButton = e.ChangedButton;
+            Begin(e.GetPosition(this), e.ChangedButton);
+            e.Handled = true;
+        };
+        MouseMove += (_, e) => { if (IsMouseCaptured) Move(e.GetPosition(this)); };
+        MouseUp += (_, e) =>
+        {
+            if (!IsMouseCaptured || drawingButton != e.ChangedButton) return;
+            Move(e.GetPosition(this));
+            End();
+            ReleaseMouseCapture();
+            e.Handled = true;
+        };
+        LostMouseCapture += (_, _) => { current = null; drawingButton = null; InvalidateVisual(); };
+    }
+
+    internal void Begin(Point start, MouseButton button = MouseButton.Left)
+    {
+        current = new Mark(button == MouseButton.Right ? Tool.Box : Tool, Paint, [start], 1 + marks.Count(m => m.Tool == Tool.Step));
+        InvalidateVisual();
+    }
+
+    internal void Move(Point point)
+    {
+        if (current == null || current.Tool == Tool.Step) return;
+        var pts = current.Points;
+        var p = new Point(Math.Clamp(point.X, 0, Width), Math.Clamp(point.Y, 0, Height));
+        if (current.Tool != Tool.Pen && pts.Count > 1) pts[^1] = p;
+        else if ((p - pts[^1]).Length > .5) pts.Add(p);
+        InvalidateVisual();
+    }
+
+    internal void End()
+    {
+        if (current is { } mark && (mark.Tool == Tool.Step || mark.Points.Count > 1))
+        {
+            marks.Add(mark);
+            future.Clear();
+            Changed?.Invoke();
+        }
+        current = null;
+        InvalidateVisual();
+    }
+
+    internal void Undo()
+    {
+        if (current != null) current = null;
+        else if (CanUndo) { future.Push(marks[^1]); marks.RemoveAt(marks.Count - 1); }
+        Changed?.Invoke();
+        InvalidateVisual();
+    }
+
+    internal void Redo()
+    {
+        if (future.TryPop(out var mark)) marks.Add(mark);
+        Changed?.Invoke();
+        InvalidateVisual();
+    }
+
+    private void DrawMark(DrawingContext dc, Mark m)
+    {
+        var a = m.Points[0];
+        var b = m.Points[^1];
+        var pen = new Pen(m.Brush, line) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        switch (m.Tool)
+        {
+            case Tool.Arrow:
+                var delta = b - a;
+                if (delta.Length < 1) return;
+                delta *= Math.Min(.45, line * 5 / delta.Length);
+                var normal = new Vector(-delta.Y, delta.X) * .6;
+                dc.DrawLine(pen, a, b);
+                dc.DrawLine(pen, b, b - delta + normal);
+                dc.DrawLine(pen, b, b - delta - normal);
+                break;
+            case Tool.Box:
+                dc.DrawRoundedRectangle(null, pen, new Rect(a, b), line * 1.6, line * 1.6);
+                break;
+            case Tool.Cover:
+                dc.DrawRectangle(Brushes.Black, null, new Rect(a, b));
+                break;
+            case Tool.Pen:
+                var path = new StreamGeometry();
+                using (var ctx = path.Open())
+                {
+                    ctx.BeginFigure(a, false, false);
+                    ctx.PolyLineTo(m.Points, true, true);
+                }
+                dc.DrawGeometry(null, pen, path);
+                break;
+            case Tool.Step:
+                dc.DrawEllipse(m.Brush, new Pen(White, line * .55), a, line * 5, line * 5);
+                var label = new FormattedText(m.Number.ToString(), System.Globalization.CultureInfo.InvariantCulture,
+                    FlowDirection.LeftToRight, new Typeface("Segoe UI Bold"), line * 5.4,
+                    ((SolidColorBrush)m.Brush).Color.G > 165 ? Ink : White, 1);
+                dc.DrawText(label, new Point(a.X - label.Width / 2, a.Y - label.Height / 2));
+                break;
+        }
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        dc.DrawImage(bitmap, new Rect(0, 0, Width, Height));
+        foreach (var m in marks) DrawMark(dc, m);
+        if (current != null) DrawMark(dc, current);
+    }
+
+    public BitmapSource Flatten()
+    {
+        var drawing = new DrawingVisual();
+        using (var dc = drawing.RenderOpen()) OnRender(dc);
+        var output = new RenderTargetBitmap((int)Width, (int)Height, 96, 96, PixelFormats.Pbgra32);
+        output.Render(drawing);
+        output.Freeze();
+        return output;
+    }
+}
+
+internal sealed class Editor : PanelWindow
+{
+    internal Markup Canvas { get; }
+    public Editor(BitmapSource image, RectI area)
+        : base("Edit screenshot", Math.Min(Math.Max(680, image.PixelWidth + 34), Math.Min(1120, area.Width * .8)),
+            Math.Min(Math.Max(320, image.PixelHeight + 104), Math.Min(820, area.Height * .79)))
+    {
+        Canvas = new Markup(image);
+        var tools = Row();
+        var buttons = new List<Button>();
+        string[] names = ["arrow", "box", "pen", "step", "hide"];
+        string[] titles = ["Arrow · Left drag", "Rectangle · Right drag anytime", "Freehand", "Numbered step", "Cover area · Original was already copied"];
+        var hint = Label("", 12, Muted);
+        void Choose(Tool tool)
+        {
+            Canvas.Tool = tool;
+            hint.Text = $"Left {(tool == Tool.Step ? "click" : "drag")}   {tool}       ·       Right drag   Box";
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                buttons[i].Background = i == (int)tool ? Active : Brushes.Transparent;
+                buttons[i].Foreground = i == (int)tool ? White : Muted;
+            }
+        }
+        foreach (var tool in Enum.GetValues<Tool>())
+        {
+            var button = IconButton(names[(int)tool], titles[(int)tool], () => Choose(tool));
+            buttons.Add(button);
+            tools.Children.Add(button);
+        }
+        Choose(Tool.Arrow);
+        var colors = Row();
+        var dots = new List<Border>();
+        foreach (var hex in new[] { "#FF534B", "#FFCD45", "#56E3BF", "#9270FF" })
+        {
+            var brush = Color(hex);
+            var dot = new Border { CornerRadius = new CornerRadius(9), Background = brush, Width = 17, Height = 17, BorderThickness = new Thickness(2) };
+            dots.Add(dot);
+            colors.Children.Add(Button(dot, "Annotation color " + hex, () =>
+            {
+                foreach (var other in dots) other.BorderBrush = Brushes.Transparent;
+                dot.BorderBrush = White;
+                Canvas.Paint = brush;
+            }, 31));
+        }
+        dots[0].BorderBrush = White;
+        var undo = IconButton("undo", "Undo   Ctrl + Z", Canvas.Undo);
+        var redo = IconButton("redo", "Redo   Ctrl + Y", Canvas.Redo);
+        undo.IsEnabled = redo.IsEnabled = false;
+        Canvas.Changed += () => { undo.IsEnabled = Canvas.CanUndo; redo.IsEnabled = Canvas.CanRedo; };
+        var left = Row(Surface(tools), Gap(9), colors, Gap(9), new Border { Width = 1, Height = 17, Background = Hairline }, Gap(9), undo, redo);
+        var right = Row(Button("Cancel", "Keep original", Close), Gap(9), Button("Copy & save", "Copy and save changes   Enter", () => DialogResult = true, 111, true));
+        var top = Opposite(left, right);
+        top.Margin = new Thickness(0, 0, 0, 14);
+        DockPanel.SetDock(top, Dock.Top);
+        var view = new Viewbox { Stretch = Stretch.Uniform, Child = Canvas, ClipToBounds = true };
+        var footer = Opposite(hint, Label($"{image.PixelWidth} × {image.PixelHeight}", 12, Muted));
+        footer.Margin = new Thickness(2, 10, 2, 0);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        Body.Child = new DockPanel { Margin = new Thickness(15), Children = { top, footer, Surface(view, 9, 7) } };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) Close();
+            else if (e.Key == Key.Enter || (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.S or Key.C)) DialogResult = true;
+            else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Z) Canvas.Undo();
+            else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Y) Canvas.Redo();
+            else return;
+            e.Handled = true;
+        };
+    }
+}

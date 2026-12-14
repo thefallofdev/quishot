@@ -4,3 +4,63 @@
     <img src="assets/quishot-black.png" alt="quishot" width="288">
   </picture>
 </h1>
+
+<p align="center">
+  Screenshots and narrated recordings for Windows. Mark the exact moment you want a person or an AI agent to see.
+</p>
+
+<p align="center">
+  <a href="https://github.com/thefallofdev/quishot/releases/latest/download/QuishotSetup.exe"><strong>Download for Windows</strong></a> ·
+  <a href="#install">CLI install</a> ·
+  <a href="#screenshots">Screenshots</a>
+</p>
+
+![Quishot capture bar with Region, Window, App and Screen](docs/screenshots/capture.png)
+
+## Install
+
+**Windows 11 x64** · Run [QuishotSetup.exe](https://github.com/thefallofdev/quishot/releases/latest/download/QuishotSetup.exe) and open Quishot from the desktop or Start menu. No admin rights required. Enable **Settings → Start with Windows** to start in the tray when you sign in.
+
+Or use PowerShell with the [GitHub CLI](https://cli.github.com/). Quit Quishot before upgrading.
+
+```powershell
+gh release download -R thefallofdev/quishot -p QuishotSetup.exe
+if ($?) { Start-Process .\QuishotSetup.exe -ArgumentList /S -Wait }
+```
+
+If recording components are missing, install the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe). Windows N editions also need the Media Feature Pack.
+
+## Capture
+
+Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. No need to move the pointer. Choose a region, click a visible window, pick an app from a list, or capture the display under the pointer. **Esc** cancels.
+
+- **Screenshots** copy immediately. Turn on **Edit after capture** to left-drag an arrow or right-drag a box. **Enter** saves and copies your edits. The original may remain in clipboard history.
+- **Recordings** highlight the pointer. Turn on **Microphone** for narration. Open the same quick menu to mark a moment or stop. Each mark saves a still frame and a timestamp.
+- **For agent** copies the latest local path and marked moments. Attach the files for agents without access to your PC.
+
+Quishot saves PNGs and MP4s in **Pictures → Quishot** and never uploads them. Change the folder, microphone or shortcuts in Settings. Press **Backspace** while editing a shortcut to disable it.
+
+<details>
+<summary>All shortcuts</summary>
+
+| Ctrl + Shift + | Action |
+| --- | --- |
+| 3 | Quick menu |
+| 4 / 5 / 6 | Capture region / window / screen |
+| 7 | Start or stop recording |
+| 8 | Mark a moment |
+| 9 | Copy details for an agent |
+
+</details>
+
+## Screenshots
+
+| Quick menu | App picker | Region selection |
+| --- | --- | --- |
+| [![Quick menu](docs/screenshots/quick-menu.png)](docs/screenshots/quick-menu.png) | [![Choose an app](docs/screenshots/apps.png)](docs/screenshots/apps.png) | [![Select a region](docs/screenshots/region.png)](docs/screenshots/region.png) |
+| **Editor** | **Recording setup** | **Pointer highlight** |
+| [![Editor with arrows, boxes and numbered steps](docs/screenshots/editor.png)](docs/screenshots/editor.png) | [![Microphone and window recording](docs/screenshots/record.png)](docs/screenshots/record.png) | [![Cursor in a recorded frame](docs/screenshots/pointer.png)](docs/screenshots/pointer.png) |
+| **Mark a moment** | **Agent handoff** | **Settings** |
+| [![Recording controls](docs/screenshots/recording.png)](docs/screenshots/recording.png) | [![Copy for an agent](docs/screenshots/handoff.png)](docs/screenshots/handoff.png) | [![Hotkeys and Start with Windows](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+
+[Build and test](docs/development.md) · [MIT license](LICENSE)

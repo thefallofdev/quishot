@@ -1,0 +1,97 @@
+using static Quishot.UI;
+
+namespace Quishot;
+
+internal sealed class Feedback : PanelWindow
+{
+    public Feedback(string text, Action? copy = null, Action? folder = null) : base("Quishot", copy == null ? 372 : 354, 62, 16)
+    {
+        ShowActivated = false;
+        SourceInitialized += (_, _) => Native.SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, 0x11);
+        var label = Label(text, 13, White, true);
+        label.MaxWidth = copy == null ? 270 : 173;
+        label.TextWrapping = TextWrapping.Wrap;
+        label.MaxHeight = 40;
+        var actions = Row();
+        if (copy != null)
+        {
+            var agent = Button("For agent", "Copy the path and any marked moments", copy);
+            agent.Background = Active;
+            agent.Foreground = White;
+            actions.Children.Add(agent);
+        }
+        if (folder != null) actions.Children.Add(IconButton("folder", "Open captures", folder));
+        actions.Children.Add(IconButton("close", "Dismiss", Close));
+        var content = Opposite(Row(Icon(copy == null ? "info" : "tick", 19, Accent), Gap(10), label), actions);
+        content.Margin = new Thickness(14, 0, 8, 0);
+        Body.Child = content;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(copy == null ? 5 : 4) };
+        timer.Tick += (_, _) => { if (!IsMouseOver) Close(); };
+        Loaded += (_, _) => timer.Start();
+        Closed += (_, _) => timer.Stop();
+    }
+}
+
+internal sealed class RecordingBar : PanelWindow
+{
+    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(90) };
+    private readonly TextBlock time = Label("00:00", 14, White, true);
+    private readonly TextBlock mark = Label("Mark", 13, White, true);
+    private readonly TextBlock signal = Label("Listening", 12, Muted);
+    private readonly Border level = new() { Height = 4, CornerRadius = new CornerRadius(2), Background = Accent, HorizontalAlignment = HorizontalAlignment.Left };
+    private DateTime marked;
+
+    public RecordingBar(Recording recording, Settings prefs, Action add, Action stop)
+        : base("Recording", prefs.Voice ? 350 : 237, 54, 16)
+    {
+        ShowActivated = false;
+        var counter = Row(new Border { Background = Coral, Width = 9, Height = 9, CornerRadius = new CornerRadius(6) }, Gap(9), time);
+        counter.Width = 77;
+        var group = Row(counter);
+        if (prefs.Voice)
+        {
+            var meter = new StackPanel
+            {
+                Width = 92,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children ={signal,
+                new Border { Width=86,Height=4,Background=Active,Child=level,CornerRadius=new CornerRadius(2),Margin=new Thickness(0,4,0,0),HorizontalAlignment=HorizontalAlignment.Left } }
+            };
+            group.Children.Add(meter);
+        }
+        var marker = Button(Row(Icon("mark", 15), Gap(5), mark), "Mark a frame   " + prefs.Keys[Command.Mark], add, 77);
+        var finish = Button(new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(3), Background = Ink },
+            "Stop recording   " + prefs.Keys[Command.Record], stop, 36, true);
+        finish.Padding = new Thickness(2);
+        group.Children.Add(Gap(7));
+        group.Children.Add(marker);
+        group.Children.Add(Gap(9));
+        group.Children.Add(finish);
+        group.HorizontalAlignment = HorizontalAlignment.Center;
+        Body.Child = group;
+        SourceInitialized += (_, _) => Native.SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, 0x11);
+        var lastAudio = DateTime.UtcNow;
+        timer.Tick += (_, _) =>
+        {
+            var t = recording.Elapsed;
+            time.Text = $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
+            if ((DateTime.UtcNow - marked).TotalMilliseconds > 1400) mark.Text = "Mark";
+            if (!prefs.Voice) return;
+            var peak = recording.Peak;
+            level.Width = Math.Clamp(Math.Sqrt(Math.Max(0, peak)) * 115, 0, 86);
+            if (peak > 0) lastAudio = DateTime.UtcNow;
+            var silent = (DateTime.UtcNow - lastAudio).TotalSeconds > 3;
+            signal.Foreground = silent ? Coral : Muted;
+            signal.Text = silent ? "No mic signal" : "Mic on";
+        };
+        Loaded += (_, _) => timer.Start();
+        Closed += (_, _) => timer.Stop();
+        Closing += (_, e) => { if (!recording.Finished.IsCompleted) { e.Cancel = true; stop(); } };
+    }
+
+    public void Marked(int number)
+    {
+        mark.Text = $"#{number}";
+        marked = DateTime.UtcNow;
+    }
+}

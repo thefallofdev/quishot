@@ -1,0 +1,162 @@
+using static Quishot.UI;
+
+namespace Quishot;
+
+internal sealed class CaptureBar : PanelWindow
+{
+    private readonly Settings prefs;
+    private readonly Button shot, movie, action, brief;
+    private readonly Button[] choices = new Button[4];
+    private readonly Switch edit, mic;
+    private bool recording;
+    private Scope photoScope;
+    private Scope Current => recording ? prefs.RecordScope : photoScope;
+    public event Action<Scope, bool>? Requested;
+    public event Action? OpenSettings, OpenFolder, CopyBrief;
+
+    public CaptureBar(Settings prefs) : base("Quishot", 414, 220)
+    {
+        this.prefs = prefs;
+        shot = Button(Row(Icon("camera"), Gap(7), "Screenshot".AsLabel()), "Screenshot", () => Mode(false), 116);
+        movie = Button(Row(Icon("video"), Gap(7), "Record".AsLabel()), "Record", () => Mode(true), 92);
+        var tabs = Surface(Row(shot, movie), 12);
+        brief = IconButton("copy", "Copy last capture details for an agent", () => CopyBrief?.Invoke());
+        var utilities = Row(brief, IconButton("folder", "Open captures", () => OpenFolder?.Invoke()),
+            IconButton("settings", "Settings and shortcuts", () => OpenSettings?.Invoke()),
+            Gap(6), new Border { Width = 1, Height = 15, Background = Hairline }, Gap(6), IconButton("close", "Hide to tray   Esc", Hide));
+        var top = Opposite(tabs, utilities);
+        var scopes = Row();
+        foreach (Scope scope in Enum.GetValues<Scope>())
+        {
+            var picture = new ScopeDrawing(scope);
+            var label = new TextBlock { Text = scope.ToString(), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 0) };
+            var items = new StackPanel { Children = { picture, label } };
+            var choice = Button(items, scope.ToString(), () => Select(scope), 90);
+            choice.Height = 78;
+            if (scope != Scope.Region) scopes.Children.Add(Gap(8));
+            scopes.Children.Add(choice);
+            choices[(int)scope] = choice;
+        }
+        scopes.Margin = new Thickness(0, 13, 0, 13);
+        edit = new Switch("Edit after capture", prefs.Edit, value => { prefs.Edit = value; prefs.Save(); });
+        mic = new Switch("Microphone", prefs.Voice, value => { prefs.Voice = value; prefs.Save(); });
+        edit.ToolTip = "Copy immediately, then open the editor";
+        mic.ToolTip = "Use the microphone selected in Settings";
+        var switches = new Grid { Children = { edit, mic }, Margin = new Thickness(-4, 0, 0, 0) };
+        action = Button("Capture", "Capture", () => Requested?.Invoke(Current, recording), 123, true);
+        action.IsDefault = true;
+        var bottom = Opposite(switches, action);
+        Body.Child = new StackPanel
+        {
+            Margin = new Thickness(14),
+            Children ={top,scopes,Rule(),
+            new Border { Padding=new Thickness(0,10,0,0),Child=bottom } }
+        };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) { Hide(); e.Handled = true; }
+            if (e.Key is Key.Left or Key.Right)
+            {
+                Select((Scope)(((int)Current + (e.Key == Key.Right ? 1 : 3)) % 4));
+                e.Handled = true;
+            }
+            if (e.Key == Key.Enter && Keyboard.FocusedElement is not System.Windows.Controls.Button)
+            {
+                e.Handled = true;
+                Requested?.Invoke(Current, recording);
+            }
+        };
+        Closing += (_, e) => { if (!Quitting) { e.Cancel = true; Hide(); } };
+        Mode(false);
+        CanCopy = false;
+    }
+
+    public bool Quitting { get; set; }
+    public bool CanCopy { set => brief.IsEnabled = value; }
+    public void Refresh()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            var choice = choices[i];
+            bool selected = i == (int)Current;
+            choice.Foreground = selected ? White : Muted;
+            choice.Background = selected ? Color("#1EBAA6FF") : Brushes.Transparent;
+            choice.BorderBrush = selected ? Color("#66C1B1FF") : Brushes.Transparent;
+            var drawing = (ScopeDrawing)((StackPanel)choice.Content).Children[0];
+            drawing.Selected = selected;
+            drawing.InvalidateVisual();
+            choice.ToolTip = (Scope)i == Scope.App ? "Choose an open app window" :
+                recording ? $"Record {(Scope)i}" : $"{(Scope)i}   {prefs.Keys[Enum.Parse<Command>(((Scope)i).ToString())]}";
+        }
+        action.ToolTip = recording ? $"Start or stop   {prefs.Keys[Command.Record]}" : $"Capture {Current.ToString().ToLowerInvariant()}   Enter";
+        brief.ToolTip = $"Copy details for an agent   {prefs.Keys[Command.Brief]}";
+    }
+
+    private void Select(Scope scope)
+    {
+        if (recording) { prefs.RecordScope = scope; prefs.Save(); }
+        else photoScope = scope;
+        Refresh();
+    }
+
+    internal void Mode(bool video)
+    {
+        recording = video;
+        shot.Foreground = video ? Muted : White;
+        movie.Foreground = video ? White : Muted;
+        shot.Background = video ? Brushes.Transparent : Active;
+        movie.Background = video ? Active : Brushes.Transparent;
+        edit.Visibility = video ? Visibility.Collapsed : Visibility.Visible;
+        mic.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
+        action.Content = Row(Label(video ? "Record" : "Capture", 13, Ink, true), Gap(13), Icon("return", 16, Color("#66666D")));
+        Refresh();
+    }
+}
+
+internal static class InlineText
+{
+    public static TextBlock AsLabel(this string text) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center };
+}
+
+// Matching illustrations keep each target distinguishable at a glance.
+internal sealed class ScopeDrawing : FrameworkElement
+{
+    private readonly Scope scope;
+    public bool Selected { get; set; }
+    public ScopeDrawing(Scope scope) { this.scope = scope; Width = 54; Height = 36; }
+    protected override void OnRender(DrawingContext c)
+    {
+        var edge = Selected ? Accent : Color("#CBCBD3");
+        var outline = new Pen(edge, 1.5) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        var surface = new LinearGradientBrush(((SolidColorBrush)edge).Color with { A = 95 }, ((SolidColorBrush)edge).Color with { A = 17 }, 80);
+        switch (scope)
+        {
+            case Scope.Region:
+                var dashes = outline.Clone();
+                dashes.DashStyle = new DashStyle(new double[] { 2.35, 2.35 }, 0);
+                dashes.DashCap = PenLineCap.Round;
+                c.DrawRoundedRectangle(surface, dashes, new Rect(6, 3, 39, 27), 4, 4);
+                c.DrawGeometry(Selected ? White : edge, new Pen(Color("#35323E"), 1.5) { LineJoin = PenLineJoin.Round },
+                    Geometry.Parse("M33,15 L49,24 42,26 46,32 42,35 38,28 33,33 Z"));
+                break;
+            case Scope.Window:
+                c.DrawRoundedRectangle(surface, new Pen(Color("#888892"), 1.4), new Rect(6, 3, 32, 23), 4, 4);
+                c.DrawRoundedRectangle(Color("#35353B"), outline, new Rect(15, 9, 34, 24), 4, 4);
+                c.DrawRoundedRectangle(surface, null, new Rect(16, 10, 32, 22), 3, 3);
+                c.DrawLine(new Pen(edge, 1), new Point(15, 16.5), new Point(49, 16.5));
+                for (int i = 0; i < 3; i++) c.DrawEllipse(edge, null, new Point(20 + i * 4, 13), 1, 1);
+                break;
+            case Scope.App:
+                for (int i = 0; i < 4; i++)
+                    c.DrawRoundedRectangle(surface, outline, new Rect(13 + 16 * (i % 2), 4 + 16 * (i / 2), 12, 12), 3.5, 3.5);
+                break;
+            case Scope.Screen:
+                c.DrawRoundedRectangle(surface, outline, new Rect(6, 3, 42, 25), 4, 4);
+                c.DrawLine(outline, new Point(27, 28), new Point(27, 33));
+                c.DrawLine(outline, new Point(19, 33), new Point(35, 33));
+                c.DrawGeometry(Color(Selected ? "#55B3A0FF" : "#35FFFFFF"), null,
+                    Geometry.Parse("M7 22 Q19 12 29 18 Q40 23 47 13 V24 Q47 27 44 27 H10 Q7 27 7 24 Z"));
+                break;
+        }
+    }
+}

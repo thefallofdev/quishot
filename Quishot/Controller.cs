@@ -1,0 +1,293 @@
+using System.Diagnostics;
+
+namespace Quishot;
+
+internal sealed class Controller : IDisposable
+{
+    private readonly Settings prefs;
+    private readonly CaptureBar bar;
+    private readonly Hotkeys hotkeys;
+    private readonly Forms.NotifyIcon tray;
+    private readonly Drawing.Icon icon;
+    private Preferences? settings;
+    private Feedback? toast;
+    private QuickMenu? menu;
+    private Capture? last;
+    private Recording? recording;
+    private RecordingBar? controls;
+    private bool busy, quitting;
+    private int lastChoice;
+
+    public Controller(Settings prefs)
+    {
+        this.prefs = prefs;
+        bar = new CaptureBar(prefs);
+        hotkeys = new Hotkeys(bar, prefs);
+        hotkeys.Invoked += Handle;
+        bar.Requested += (scope, video) => Begin(scope, video, false);
+        bar.OpenFolder += Folder;
+        bar.OpenSettings += Options;
+        bar.CopyBrief += CopyBrief;
+        icon = Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? Drawing.SystemIcons.Application;
+        var actions = new Forms.ContextMenuStrip();
+        actions.Items.Add("Capture bar", null, (_, _) => Open());
+        actions.Items.Add("Quick menu", null, (_, _) => Handle(Command.Quick));
+        actions.Items.Add("Stop recording", null, (_, _) => recording?.Stop());
+        actions.Items.Add("Copy details for agent", null, (_, _) => CopyBrief());
+        actions.Items.Add("Open captures", null, (_, _) => Folder());
+        actions.Items.Add("Settings", null, (_, _) => Options());
+        actions.Items.Add(new Forms.ToolStripSeparator());
+        actions.Items.Add("Quit Quishot", null, (_, _) => Quit());
+        actions.Opening += (_, _) => { actions.Items[2].Enabled = recording != null; actions.Items[3].Enabled = last != null; };
+        tray = new Forms.NotifyIcon { Icon = icon, Visible = true, ContextMenuStrip = actions };
+        tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Open(); };
+        TrayLabel();
+    }
+
+    private void TrayLabel() => tray.Text = recording == null ? "Quishot   ·   " + prefs.Keys[Command.Quick] : "Quishot   ·   Recording";
+    private static RectI Here => Forms.Screen.FromPoint(Forms.Cursor.Position).WorkingArea;
+
+    public void Open()
+    {
+        if (recording != null) { controls?.Activate(); return; }
+        if (settings != null) { settings.Activate(); return; }
+        if (busy || quitting || menu != null) return;
+        bar.Refresh();
+        bar.Present(Here, .58);
+        if (hotkeys.Failed.Count > 0) Notice("Shortcut unavailable. Change it in Settings.");
+    }
+
+    private void Options()
+    {
+        if (busy || recording != null || quitting || menu != null) return;
+        if (settings != null) { settings.Activate(); return; }
+        bar.Hide();
+        settings = new Preferences(prefs, hotkeys, Quit);
+        settings.Closed += (_, _) => { settings = null; TrayLabel(); if (!quitting) Open(); };
+        settings.Present(Here);
+    }
+
+    private void Folder()
+    {
+        try
+        {
+            Directory.CreateDirectory(prefs.Folder);
+            Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { prefs.Folder }, UseShellExecute = false });
+        }
+        catch (Exception e) { Error(e); }
+    }
+
+    private void Notice(string text, bool withActions = false)
+    {
+        toast?.Close();
+        toast = new Feedback(text, withActions ? CopyBrief : null, withActions ? Folder : null);
+        toast.Closed += (_, _) => toast = null;
+        toast.Present(Here, 1, 1);
+    }
+
+    private void Error(Exception error)
+    {
+        if (quitting) return;
+        Notice(error is System.Runtime.InteropServices.ExternalException ? "Windows could not complete the capture or clipboard operation." : error.Message);
+    }
+
+    private async void CopyBrief()
+    {
+        if (last == null) { Notice("Take a screenshot or record a clip first."); return; }
+        try
+        {
+            if (!File.Exists(last.Path)) { Notice("This capture was moved or deleted."); return; }
+            await Clip.Text(last.Brief());
+            Notice("Capture details copied for your agent.");
+        }
+        catch (Exception e) { Error(e); }
+    }
+
+    private void Handle(Command command)
+    {
+        if (quitting) return;
+        if (menu != null) { if (command == Command.Quick) menu.Close(); return; }
+        if (busy || settings != null) return;
+        if (command == Command.Quick) { Quick(); return; }
+        if (recording != null)
+        {
+            if (command == Command.Mark) Mark();
+            if (command == Command.Record) recording.Stop();
+            return;
+        }
+        switch (command)
+        {
+            case Command.Brief: CopyBrief(); break;
+            case Command.Record: Begin(prefs.RecordScope, true, true); break;
+            case Command.Region: Begin(Scope.Region, false, true); break;
+            case Command.Window: Begin(Scope.Window, false, true); break;
+            case Command.Screen: Begin(Scope.Screen, false, true); break;
+        }
+    }
+
+    private void Quick()
+    {
+        toast?.Close();
+        bar.Hide();
+        var active = recording != null;
+        var quick = new QuickMenu(QuickMenu.Actions(active), active ? 0 : lastChoice);
+        menu = quick;
+        Choice? choice;
+        try { choice = quick.Pick(); }
+        finally { menu = null; }
+        if (choice == null) return;
+        if (active)
+        {
+            Native.DwmFlush();
+            if (choice.Icon == "mark") Mark();
+            else recording?.Stop();
+        }
+        else if (choice.Scope is Scope scope)
+        {
+            lastChoice = quick.Index;
+            Begin(scope, choice.Record, true);
+        }
+        else Open();
+    }
+
+    private async void Begin(Scope scope, bool video, bool immediateScreen)
+    {
+        if (busy || recording != null || quitting) return;
+        busy = true;
+        toast?.Close();
+        bar.Hide();
+        var pointer = Forms.Cursor.Position;
+        try
+        {
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            Native.DwmFlush();
+            Target target;
+            BitmapSource? bitmap = null;
+            if (scope == Scope.App)
+            {
+                var apps = QuickMenu.Apps();
+                if (apps.Count == 0) { Notice("No app windows are available."); return; }
+                menu = new QuickMenu(apps, 0, true);
+                Target? selected;
+                try { selected = menu.Pick()?.Target; }
+                finally { menu = null; }
+                if (selected == null) return;
+                if (Native.IsIconic(selected.Handle))
+                {
+                    Native.ShowWindowAsync(selected.Handle, 9);
+                    await Task.Delay(280);
+                }
+                target = selected with { Bounds = selected.Current };
+            }
+            else if (scope == Scope.Screen && (immediateScreen || Forms.Screen.AllScreens.Length == 1))
+                target = Target.Monitor(pointer);
+            else
+            {
+                var picker = new Picker(scope);
+                if (picker.ShowDialog() != true || picker.Chosen == null) return;
+                target = picker.Chosen;
+                if (!video && target.Handle == 0) bitmap = picker.Crop(target.Bounds);
+                Native.DwmFlush();
+            }
+            target.Check();
+            if (video)
+            {
+                if (target.Handle != 0) Native.SetForegroundWindow(target.Handle);
+                await Record(target);
+            }
+            else
+            {
+                bitmap ??= target.Handle == 0 ? Native.Pixels(target.Bounds) : await WindowShot.Take(target);
+                await Snapshot(target, bitmap);
+            }
+        }
+        catch (Exception e) { Error(e); }
+        finally { busy = false; if (quitting) Application.Current.Shutdown(); }
+    }
+
+    private async Task Snapshot(Target target, BitmapSource bitmap)
+    {
+        var clip = Clip.Image(bitmap);
+        var file = Capture.NewPath(prefs.Folder, "png");
+        var save = Task.Run(() => File.WriteAllBytes(file, Capture.Png(bitmap)));
+        await save;
+        last = new Capture(file, target.Scope, bitmap.PixelWidth, bitmap.PixelHeight);
+        bar.CanCopy = true;
+        await clip;
+        if (prefs.Edit)
+        {
+            var area = Forms.Screen.FromRectangle(target.Bounds).WorkingArea;
+            var editor = new Editor(bitmap, area);
+            Native.Place(editor, area);
+            if (editor.ShowDialog() == true)
+            {
+                var output = editor.Canvas.Flatten();
+                var replacement = file + ".tmp";
+                await Task.Run(() => File.WriteAllBytes(replacement, Capture.Png(output)));
+                File.Move(replacement, file, true);
+                await Clip.Image(output);
+            }
+        }
+        Notice("Screenshot copied", true);
+    }
+
+    private async Task Record(Target target)
+    {
+        var path = Capture.NewPath(prefs.Folder, "mp4");
+        using var session = new Recording(target, path, prefs.Voice, prefs.Mic);
+        recording = session;
+        TrayLabel();
+        try
+        {
+            await session.Start();
+            controls = new RecordingBar(session, prefs, Mark, session.Stop);
+            controls.Present(Forms.Screen.FromRectangle(target.Bounds).WorkingArea, .02);
+            busy = false;
+            await session.Finished;
+            busy = true;
+            if (!File.Exists(path) || new FileInfo(path).Length == 0) throw new IOException("Windows did not save any video frames.");
+            last = session.Output;
+            bar.CanCopy = true;
+            last.SaveBrief();
+            await Clip.File(path);
+            if (!quitting) Notice("Recording copied", true);
+        }
+        finally
+        {
+            menu?.Close();
+            controls?.Close();
+            recording = null;
+            controls = null;
+            TrayLabel();
+        }
+    }
+
+    private void Mark()
+    {
+        try
+        {
+            if (recording == null) return;
+            recording.Mark();
+            controls?.Marked(recording.Output.Marks!.Count);
+        }
+        catch (Exception e) { Error(e); }
+    }
+
+    private void Quit()
+    {
+        quitting = true;
+        bar.Quitting = true;
+        if (recording != null) recording.Stop();
+        else Application.Current.Shutdown();
+    }
+
+    public void Dispose()
+    {
+        bar.Quitting = true;
+        hotkeys.Dispose();
+        tray.Visible = false;
+        tray.ContextMenuStrip?.Dispose();
+        tray.Dispose();
+        icon.Dispose();
+    }
+}
