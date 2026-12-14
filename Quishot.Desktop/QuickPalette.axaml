@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Quishot.Desktop.QuickPalette" Title="Quick capture" Width="218" SizeToContent="Height"
+        WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False" ShowInTaskbar="False"
+        Topmost="True" Focusable="True" Background="Transparent" TransparencyLevelHint="Transparent"
+        Foreground="#F6F6F8" FontSize="13">
+  <Window.Styles>
+    <StyleInclude Source="/PanelTheme.axaml"/>
+    <Style Selector="Button.item">
+      <Setter Property="Padding" Value="11,0"/>
+      <Setter Property="Height" Value="33"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="Foreground" Value="#F6F6F8"/>
+    </Style>
+    <!-- The selection follows pointer movement, wheel or arrows. Suppress the
+         independent hover tint when the pointer remains over a different row. -->
+    <Style Selector="Button.item:pointerover /template/ Border#Hover"><Setter Property="Background" Value="Transparent"/></Style>
+    <Style Selector="Button.item.current"><Setter Property="Background" Value="#30BCA9FF"/></Style>
+  </Window.Styles>
+  <Border Classes="panel" Padding="7" CornerRadius="16">
+    <ScrollViewer Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
+      <StackPanel Name="List"/>
+    </ScrollViewer>
+  </Border>
+</Window>

@@ -70,7 +70,8 @@ internal sealed class Preferences : PanelWindow
     private readonly Button[] tabs = new Button[3];
     private readonly StackPanel[] pages = [new(), new(), new()];
 
-    public Preferences(Settings prefs, Hotkeys hotkeys, Action quit, Action? forgetRegion = null) : base("Quishot settings", 412, 544, taskbar: true)
+    public Preferences(Settings prefs, Hotkeys hotkeys, Action quit, Action? forgetRegion = null,
+        Func<Task<ReleaseResult>>? checkUpdates = null) : base("Quishot settings", 412, 544, taskbar: true)
     {
         this.prefs = prefs;
         this.hotkeys = hotkeys;
@@ -160,8 +161,17 @@ internal sealed class Preferences : PanelWindow
         });
         automatic.ToolTip = "Start quietly in the tray when you sign in";
         automatic.HorizontalAlignment = HorizontalAlignment.Left;
-        automatic.Margin = new Thickness(-5, 6, 0, 10);
+        automatic.Margin = new Thickness(-5, 1, 0, 0);
         content.Children.Add(automatic);
+        content.Children.Add(new Switch("Check for updates automatically", prefs.AutomaticUpdates, enabled =>
+        {
+            prefs.AutomaticUpdates = enabled;
+            prefs.Save();
+        })
+        {
+            HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-5, 0, 0, 4),
+            ToolTip = "Check GitHub daily. Nothing installs automatically."
+        });
         content.Children.Add(Rule());
         var (edit, editHint) = AddToggle(content, "Edit after capture", "",
             prefs.Edit, value => prefs.Edit = value);
@@ -204,6 +214,39 @@ internal sealed class Preferences : PanelWindow
 
         var bottom = Opposite(Button("Quit Quishot", "Quit Quishot", () => { Close(); quit(); }),
             Button("Done", "Done", Close, 80, true));
+        var check = Button("Check for updates", "Check for updates", null);
+        check.Foreground = Accent;
+        check.FontSize = 12;
+        check.HorizontalAlignment = HorizontalAlignment.Center;
+        check.Margin = new Thickness(20, 0, 0, 0);
+        ReleaseResult? available = null;
+        check.Click += async (_, _) =>
+        {
+            if (available != null)
+            {
+                if (!available.OpenPage()) check.Content = "Couldn’t open GitHub";
+                return;
+            }
+            if (checkUpdates == null) return;
+            check.IsEnabled = false;
+            check.Content = "Checking GitHub…";
+            var result = await checkUpdates();
+            if (!result.Failed && result.Tag != null)
+            {
+                available = result;
+                check.Content = "View update ↗";
+                check.ToolTip = result.Message;
+                System.Windows.Automation.AutomationProperties.SetName(check, "View release on GitHub");
+            }
+            else
+            {
+                check.Content = result.Failed ? "Check failed" : "No updates available";
+                await Task.Delay(4000);
+                check.Content = "Check for updates";
+            }
+            check.IsEnabled = true;
+        };
+        bottom.Children.Add(check);
         bottom.Height = 61;
         var footer = new StackPanel { Children = { Rule(), bottom } };
         DockPanel.SetDock(footer, Dock.Bottom);

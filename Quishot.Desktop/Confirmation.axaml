@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Class="Quishot.Desktop.Confirmation" Title="Quishot" Background="Transparent" TransparencyLevelHint="Transparent"
+ WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False" SizeToContent="Height" Width="468" MinHeight="62"
+ Topmost="True" ShowActivated="False" ShowInTaskbar="False" Foreground="#F6F6F8" FontSize="13">
+ <Window.Styles><StyleInclude Source="/PanelTheme.axaml"/></Window.Styles>
+ <Border Classes="panel" Padding="13,11,9,11" CornerRadius="16">
+  <Grid ColumnDefinitions="*,Auto">
+   <StackPanel Orientation="Horizontal" Spacing="0">
+   <Path Name="Check" Data="M4 12 L10 18 L20 6" Stroke="#CABEFF" StrokeThickness="1.6" Height="24" Width="24" VerticalAlignment="Center"/>
+   <TextBlock Name="Message" FontWeight="Medium" VerticalAlignment="Center" Margin="6,0,8,0" MaxWidth="173" TextWrapping="Wrap"/>
+   </StackPanel>
+   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="0">
+   <Button Name="Edit" Classes="glyph" ToolTip.Tip="Edit screenshot" AutomationProperties.Name="Edit screenshot">
+    <Viewbox><Path Data="M3 21L4 16L17 3L21 7L8 20Z M14 6L18 10"/></Viewbox>
+   </Button>
+   <Button Name="Pin" Classes="glyph" ToolTip.Tip="Pin screenshot" AutomationProperties.Name="Pin screenshot">
+    <Viewbox><Path Data="M14 3L21 10L17 11L13 15L12 20L4 12L9 11L13 7Z M8 16L3 21"/></Viewbox>
+   </Button>
+   <Button Name="Text" Classes="primary" Height="32" VerticalAlignment="Center" Content="Copy text"/>
+   <Button Name="Details" Classes="primary" Height="32" VerticalAlignment="Center" Margin="5,0,0,0" Content="For agent"/>
+   <Button Name="Play" Classes="glyph" ToolTip.Tip="Play recording" AutomationProperties.Name="Play recording">
+    <Viewbox><Path Data="M7 4 L20 12 L7 20 Z"/></Viewbox>
+   </Button>
+   <Button Name="Files" Classes="glyph" ToolTip.Tip="Open captures" AutomationProperties.Name="Open captures">
+    <Viewbox><Path Data="M2 8V6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22"/></Viewbox>
+   </Button>
+   <Button Name="Dismiss" Classes="glyph" AutomationProperties.Name="Dismiss"><Viewbox><Path Data="M6 6 L18 18 M6 18 L18 6"/></Viewbox></Button>
+   </StackPanel>
+  </Grid>
+ </Border>
+</Window>

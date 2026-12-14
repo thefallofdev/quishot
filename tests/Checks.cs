@@ -22,7 +22,9 @@ internal static partial class Checks
     static int Main(string[] args)
     {
         Directory.CreateDirectory(Dir);
-        var profile = args.Contains("--security") ? "security-" + Guid.NewGuid().ToString("N") : "test-profile";
+        var profile = args.Contains("--security") ? "security-" + Guid.NewGuid().ToString("N")
+            : args.Contains("--colors") || args.Contains("--controls") ? "isolated-" + Guid.NewGuid().ToString("N")
+            : "test-profile";
         Environment.SetEnvironmentVariable("QUISHOT_HOME", Path.GetFullPath(Path.Combine("artifacts", profile)));
         Forms.Application.SetHighDpiMode(Forms.HighDpiMode.PerMonitorV2);
         var app = new App { TestMode = true };
@@ -131,6 +133,13 @@ internal static partial class Checks
         await Proof(bar, "capture-bar");
         bar.Mode(true);
         await Proof(bar, "record-bar");
+        var previousHeight = bar.Height;
+        bar.ShowUpdate(new ReleaseResult("v0.6.1"));
+        await Proof(bar, "available-update");
+        Assert(bar.Height > previousHeight && Descendants(bar).OfType<Button>().Any(b =>
+            b.IsVisible && b.Content is string text && text.Contains("v0.6.1")), "New release has a quiet link");
+        bar.ShowUpdate(new ReleaseResult(null));
+        Assert(bar.Height == previousHeight, "No empty update row on the current release");
         bar.Hide();
         var screen = Forms.Screen.FromRectangle(area).WorkingArea;
         foreach (bool recording in new[] { false, true })
@@ -153,7 +162,8 @@ internal static partial class Checks
         {
             Console.WriteLine("Conflicts: " + string.Join(", ", keys.Failed));
             bool forgotten = false;
-            var settings = new Preferences(prefs, keys, () => { }, () => forgotten = true);
+            var settings = new Preferences(prefs, keys, () => { }, () => forgotten = true,
+                () => Task.FromResult(new ReleaseResult("v0.6.1")));
             settings.Present(screen);
             int index = 0;
             foreach (var name in new[] { "settings", "settings-capture", "shortcuts" })
@@ -169,8 +179,18 @@ internal static partial class Checks
                 Assert(!Descendants(settings).OfType<TextBlock>().Any(t => t.IsVisible && t.ActualHeight < 1),
                     $"Settings page {name} fits the panel");
             }
+            settings.SelectTab(0);
+            settings.UpdateLayout();
+            var polling = Descendants(settings).OfType<Switch>().Single(b =>
+                Descendants(b).OfType<TextBlock>().Any(t => t.Text == "Check for updates automatically"));
+            polling.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(!Settings.Load().AutomaticUpdates, "Automatic check opt-out survives restart");
             settings.SelectTab(1);
             settings.UpdateLayout();
+            var check = Descendants(settings).OfType<Button>().Single(b =>
+                System.Windows.Automation.AutomationProperties.GetName(b) == "Check for updates");
+            check.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert(check.Content is string updated && updated.Contains("View update"), "Manual check offers release details");
             foreach (var toggle in Descendants(settings).OfType<Switch>().Where(t => t.IsVisible).ToList())
                 toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var saved = Settings.Load();
@@ -241,6 +261,8 @@ internal static partial class Checks
 
     private static async Task Run(string[] args)
     {
+        if (args.Contains("--controls")) { await ControlsCheck(); return; }
+        if (args.Contains("--colors")) { await ColorChecks(); return; }
         if (args.Contains("--security")) { SecurityChecks(); return; }
         if (args.Contains("--gallery")) { await Gallery(); return; }
         if (args.Contains("--ocr")) { await OcrChecks(); return; }

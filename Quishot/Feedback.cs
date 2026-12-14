@@ -4,8 +4,8 @@ namespace Quishot;
 
 internal sealed class Feedback : PanelWindow
 {
-    public Feedback(string text, Action? copy = null, Action? folder = null, Action? copyText = null, Action? edit = null, Action? pin = null)
-        : base(text, copyText != null ? (copy == null ? 370 : 478) : copy == null ? 372 : 354, 62, 16)
+    public Feedback(string text, Action? copy = null, Action? folder = null, Action? copyText = null, Action? edit = null, Action? pin = null, Action? play = null)
+        : base(text, copyText != null ? (copy == null ? 370 : 478) : copy == null ? 372 : play == null ? 354 : 387, 62, 16)
     {
         ShowActivated = false;
         SourceInitialized += (_, _) => Native.SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, 0x11);
@@ -16,18 +16,23 @@ internal sealed class Feedback : PanelWindow
         var actions = Row();
         if (edit != null) actions.Children.Add(IconButton("pen", "Edit screenshot", edit));
         if (pin != null) actions.Children.Add(IconButton("pin", "Pin screenshot", pin));
+        static Button PopupAction(string text, string title, Action click)
+        {
+            var button = Button(text, title, click, primary: true);
+            button.Padding = new Thickness(6, 3, 6, 3);
+            button.Height = 32;
+            return button;
+        }
         if (copyText != null)
         {
-            actions.Children.Add(Button("Copy text", "Copy text from this screenshot", copyText));
+            actions.Children.Add(PopupAction("Copy text", "Copy text from this screenshot", copyText));
             actions.Children.Add(Gap(5));
         }
         if (copy != null)
         {
-            var agent = Button("For agent", "Copy the path and any marked moments", copy);
-            agent.Background = Active;
-            agent.Foreground = White;
-            actions.Children.Add(agent);
+            actions.Children.Add(PopupAction("For agent", "Copy the path and any marked moments", copy));
         }
+        if (play != null) actions.Children.Add(IconButton("play", "Play recording", play));
         if (folder != null) actions.Children.Add(IconButton("folder", "Open captures", folder));
         actions.Children.Add(IconButton("close", "Dismiss", Close));
         bool capture = copy != null || copyText != null;

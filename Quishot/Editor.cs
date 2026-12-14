@@ -202,7 +202,7 @@ internal sealed class Editor : PanelWindow
         }
     }
 
-    public Editor(BitmapSource image, RectI area, bool privacy = false, bool textOnly = false, bool save = true)
+    public Editor(BitmapSource image, RectI area, bool privacy = false, bool textOnly = false, bool save = true, Settings? settings = null)
         : base("Edit screenshot", Math.Min(Math.Max(680, image.PixelWidth + 34), Math.Min(1120, area.Width * .8)),
             Math.Min(Math.Max(320, image.PixelHeight + 120), Math.Min(820, area.Height * .79)), taskbar: true)
     {
@@ -236,24 +236,30 @@ internal sealed class Editor : PanelWindow
         var colors = Row();
         var dots = new List<Border>();
         var automatic = Button("Auto", "Choose a contrasting color for each annotation", null, 47);
-        automatic.Click += (_, _) => SelectColor(null, null);
+        automatic.Click += (_, _) => SelectColor(null, null, null);
         colors.Children.Add(automatic);
         colors.Children.Add(Gap(3));
-        void SelectColor(Brush? brush, Border? active)
+        void SelectColor(Brush? brush, Border? active, string? hex, bool persist = true)
         {
             Canvas.Paint = brush;
+            if (persist && settings != null && settings.AnnotationColor != hex)
+            {
+                settings.AnnotationColor = hex;
+                settings.Save();
+            }
             automatic.Background = brush == null ? Active : Brushes.Transparent;
             automatic.Foreground = brush == null ? White : Muted;
             foreach (var dot in dots) dot.BorderBrush = dot == active ? White : Brushes.Transparent;
         }
-        foreach (var hex in new[] { "#FF534B", "#FFCD45", "#56E3BF", "#9270FF" })
+        SelectColor(null, null, null, false);
+        foreach (var hex in AnnotationColors.Swatches)
         {
             var brush = Color(hex);
             var dot = new Border { CornerRadius = new CornerRadius(9), Background = brush, Width = 17, Height = 17, BorderThickness = new Thickness(2) };
             dots.Add(dot);
-            colors.Children.Add(Button(dot, "Annotation color " + hex, () => SelectColor(brush, dot), 31));
+            colors.Children.Add(Button(dot, "Annotation color " + hex, () => SelectColor(brush, dot, hex), 31));
+            if (settings?.AnnotationColor == hex) SelectColor(brush, dot, hex, false);
         }
-        SelectColor(null, null);
         var undo = IconButton("undo", "Undo   Ctrl + Z", Canvas.Undo);
         var redo = IconButton("redo", "Redo   Ctrl + Y", Canvas.Redo);
         undo.IsEnabled = redo.IsEnabled = false;

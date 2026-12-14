@@ -1,0 +1,121 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <!-- Match the Windows bar's content boxes. Hover and focus are overlays, so
+         neither state can replace a selected fill or move its label. -->
+    <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
+      <Setter Property="FocusAdorner" Value="{x:Null}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="#B9B9C2"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Padding" Value="6,3"/>
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid Background="Transparent">
+            <Border CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}"
+                    BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"/>
+            <Border Name="Hover" BorderThickness="2" CornerRadius="{TemplateBinding CornerRadius}"/>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                Margin="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#Hover"><Setter Property="Background" Value="#16FFFFFF"/></Style>
+      <Style Selector="^:pressed /template/ Border#Hover"><Setter Property="Background" Value="#22000000"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#Hover"><Setter Property="BorderBrush" Value="#CABEFF"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.4"/></Style>
+    </ControlTheme>
+    <ControlTheme x:Key="CaptureSwitch" TargetType="ToggleButton">
+      <Setter Property="FocusAdorner" Value="{x:Null}"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Foreground" Value="#F6F6F8"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Surface" Background="Transparent" CornerRadius="9" BorderThickness="2" Padding="3,0,5,0">
+            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+              <Border Name="Track" Width="31" Height="18" CornerRadius="9" Padding="2" Background="#595960">
+                <Border Name="Knob" Width="14" Height="14" CornerRadius="7" Background="White" HorizontalAlignment="Left">
+                  <Border.Transitions>
+                    <Transitions><ThicknessTransition Property="Margin" Duration="0:0:0.13"/></Transitions>
+                  </Border.Transitions>
+                </Border>
+              </Border>
+              <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:checked /template/ Border#Track"><Setter Property="Background" Value="#9680F5"/></Style>
+      <Style Selector="^:checked /template/ Border#Knob"><Setter Property="Margin" Value="13,0,0,0"/></Style>
+      <Style Selector="^:pointerover /template/ Border#Surface"><Setter Property="Background" Value="#16FFFFFF"/></Style>
+      <Style Selector="^:pressed /template/ Border#Surface"><Setter Property="Background" Value="#22000000"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#Surface"><Setter Property="BorderBrush" Value="#CABEFF"/></Style>
+    </ControlTheme>
+  </Styles.Resources>
+    <Style Selector="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="LineHeight" Value="18"/>
+    </Style>
+    <Style Selector="Button.glyph">
+      <Setter Property="Width" Value="33"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <!-- A shared 24-unit canvas keeps the stroke bounds from sizing the row. -->
+    <Style Selector="Button Viewbox">
+      <Setter Property="Width" Value="17"/>
+      <Setter Property="Height" Value="17"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button Viewbox Path">
+      <Setter Property="Width" Value="24"/>
+      <Setter Property="Height" Value="24"/>
+      <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}"/>
+      <Setter Property="StrokeThickness" Value="1.8"/>
+      <Setter Property="StrokeLineCap" Value="Round"/>
+      <Setter Property="StrokeJoin" Value="Round"/>
+    </Style>
+    <Style Selector="Button.tab.selected">
+      <Setter Property="Background" Value="#444448"/>
+      <Setter Property="Foreground" Value="#F6F6F8"/>
+    </Style>
+    <Style Selector="Button.choice">
+      <Setter Property="Height" Value="78"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="Button.choice.selected">
+      <Setter Property="Background" Value="#1EBAA6FF"/>
+      <Setter Property="BorderBrush" Value="#66C1B1FF"/>
+      <Setter Property="Foreground" Value="#F6F6F8"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="#F6F6F8"/>
+      <Setter Property="Foreground" Value="#19191C"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover"><Setter Property="Background" Value="#EBE8F6"/></Style>
+    <Style Selector="Button.secondary">
+      <Setter Property="Background" Value="#3B364E"/>
+      <Setter Property="Foreground" Value="#DAD1FF"/>
+      <Setter Property="Padding" Value="9,4"/>
+    </Style>
+    <Style Selector="Border.panel">
+      <Setter Property="CornerRadius" Value="19"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#40FFFFFF" Offset="0"/><GradientStop Color="#19FFFFFF" Offset="1"/>
+        </LinearGradientBrush>
+      </Setter>
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#2E2E33" Offset="0"/><GradientStop Color="#212125" Offset="1"/>
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+</Styles>

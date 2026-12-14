@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Class="Quishot.Desktop.ReviewWindow" Title="Quishot Editor" Background="Transparent" TransparencyLevelHint="Transparent"
+ WindowStartupLocation="CenterScreen" WindowDecorations="None" Width="900" Height="620" Foreground="#F6F6F8" FontSize="13">
+ <Window.Styles>
+  <StyleInclude Source="/PanelTheme.axaml"/>
+  <Style Selector="Button.active"><Setter Property="Background" Value="#444448"/><Setter Property="Foreground" Value="#F6F6F8"/></Style>
+  <Style Selector="Button.swatch"><Setter Property="Width" Value="31"/><Setter Property="Padding" Value="0"/></Style>
+  <Style Selector="Button.swatch.active Border.dot"><Setter Property="BorderBrush" Value="White"/></Style>
+ </Window.Styles>
+ <Border Classes="panel" Padding="15">
+  <Grid RowDefinitions="Auto,*,Auto">
+   <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,14" Background="Transparent" PointerPressed="Drag">
+    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+     <StackPanel Orientation="Horizontal" Spacing="9">
+      <Border CornerRadius="10" Background="#19191C" Padding="3" BorderThickness="1" BorderBrush="#19FFFFFF">
+       <StackPanel Name="Tools" Orientation="Horizontal"/>
+      </Border>
+      <StackPanel Name="Colors" VerticalAlignment="Center" Orientation="Horizontal"/>
+      <Border Width="1" Height="17" Background="#19FFFFFF"/>
+      <StackPanel Orientation="Horizontal">
+       <Button Name="Undo" Classes="glyph" Click="UndoMark" ToolTip.Tip="Undo" AutomationProperties.Name="Undo"><Viewbox><Path Data="M3 10 H14 A6 6 0 0 1 14 22 H10 M8 5 L3 10 8 15"/></Viewbox></Button>
+       <Button Name="Redo" Classes="glyph" Click="RedoMark" ToolTip.Tip="Redo" AutomationProperties.Name="Redo"><Viewbox><Path Data="M21 10 H10 A6 6 0 0 0 10 22 H14 M16 5 L21 10 16 15"/></Viewbox></Button>
+      </StackPanel>
+     </StackPanel>
+    </Viewbox>
+    <StackPanel Grid.Column="1" Spacing="9" Orientation="Horizontal" VerticalAlignment="Center">
+     <Button Content="Cancel" Click="Discard" Padding="9,4"/>
+     <Button Name="Apply" Classes="primary" Click="Confirm" Width="111" Height="36"/>
+    </StackPanel>
+   </Grid>
+   <Border Grid.Row="1" CornerRadius="9" Background="#19191C" BorderBrush="#19FFFFFF" BorderThickness="1" Padding="7" ClipToBounds="True">
+    <Viewbox Name="Viewport" Stretch="Uniform"/>
+   </Border>
+   <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" Margin="2,7,0,-6" MinHeight="30">
+    <TextBlock Name="Tip" Foreground="#B9B9C2" FontSize="12" TextTrimming="CharacterEllipsis"/>
+    <TextBlock Name="SizeText" Grid.Column="1" Foreground="#B9B9C2" FontSize="12"/>
+    <StackPanel Grid.Column="2" Name="TextActions" Orientation="Horizontal">
+     <Border Width="1" Height="14" Background="#19FFFFFF" Margin="12,0,7,0"/>
+     <Button Name="TextOnly" Click="ReadText" Foreground="#F6F6F8" AutomationProperties.Name="Copy text">
+      <StackPanel Orientation="Horizontal" Spacing="6"><Viewbox><Path Data="M2 8 V5 Q2 3 4 3 H8 M16 3 H20 Q22 3 22 5 V8 M22 16 V19 Q22 21 20 21 H16 M8 21 H4 Q2 21 2 19 V16 M8 9 V8 H16 V9 M12 8 V16 M10 16 H14"/></Viewbox><TextBlock Text="Copy text"/></StackPanel>
+     </Button>
+    </StackPanel>
+   </Grid>
+  </Grid>
+ </Border>
+</Window>

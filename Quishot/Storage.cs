@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Runtime.InteropServices;
@@ -29,6 +28,8 @@ internal sealed class Settings
     public bool SmoothPointer { get; set; }
     public bool RememberRegion { get; set; } = true;
     public bool SaveScreenshots { get; set; } = true;
+    public string? AnnotationColor { get; set; }
+    public bool AutomaticUpdates { get; set; } = true;
     public bool Privacy { get; set; }
     public bool HighlightWindows { get; set; } = true;
     public bool IncludeVideo { get; set; } = true;
@@ -68,7 +69,7 @@ internal sealed class Settings
         catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException) { }
         // A damaged existing profile must not silently bypass review or
         // resume saving screenshots. A fresh install still uses normal defaults.
-        return new() { Privacy = true, SaveScreenshots = false };
+        return new() { AutomaticUpdates = false, Privacy = true, SaveScreenshots = false };
     }
 
     public event Action? SaveFailed;
@@ -87,57 +88,26 @@ internal sealed class Settings
     }
 }
 
-internal sealed record Moment(TimeSpan Time, string Path)
+internal static class WpfImages
 {
-    public CaptureFile? Identity { get; } = CaptureFile.Read(Path);
-}
-internal sealed record Capture(string Path, Scope Scope, int Width, int Height, List<Moment>? Marks = null)
-{
-    public CaptureFile? Identity { get; init; } = CaptureFile.Read(Path);
-    public bool Current => CaptureFile.Current(Path, Identity) &&
-        (Marks == null || Marks.All(m => CaptureFile.Current(m.Path, m.Identity)));
-
-    public static string NewPath(string folder, string extension)
+    extension(Capture)
     {
-        Directory.CreateDirectory(folder);
-        return System.IO.Path.Combine(folder, $"Quishot {DateTime.Now:yyyy-MM-dd HH-mm-ss-fff}-{Guid.NewGuid().ToString("N")[..12]}.{extension}");
-    }
-
-    public string Brief()
-    {
-        var lines = new StringBuilder();
-        lines.AppendLine($"{Scope} {(Marks == null ? "screenshot" : "recording")} · {Width} × {Height} px");
-        lines.Append(Path);
-        if (Marks is { Count: > 0 })
+        public static byte[] Png(BitmapSource source)
         {
-            lines.AppendLine().Append("Review these moments first");
-            foreach (var mark in Marks)
-                lines.AppendLine().Append($"{mark.Time:hh\\:mm\\:ss\\.fff}  {mark.Path}");
+            using var stream = new MemoryStream();
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(source));
+            encoder.Save(stream);
+            return stream.ToArray();
         }
-        return lines.ToString();
-    }
 
-    public void SaveBrief()
-    {
-        if (Marks is { Count: > 0 })
-            CaptureFile.WriteNew(System.IO.Path.ChangeExtension(Path, ".txt"), Encoding.UTF8.GetBytes(Brief()));
-    }
-
-    public static byte[] Png(BitmapSource source)
-    {
-        using var stream = new MemoryStream();
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(source));
-        encoder.Save(stream);
-        return stream.ToArray();
-    }
-
-    public static BitmapSource LoadImage(string path)
-    {
-        using var stream = File.OpenRead(path);
-        var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-        frame.Freeze();
-        return frame;
+        public static BitmapSource LoadImage(string path)
+        {
+            using var stream = File.OpenRead(path);
+            var frame = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            frame.Freeze();
+            return frame;
+        }
     }
 }
 

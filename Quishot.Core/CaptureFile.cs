@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace Quishot;
 
 // Retain a small identity for each output instead of keeping the files open
@@ -17,8 +19,35 @@ internal readonly record struct CaptureFile(uint Volume, uint IdHigh, uint IdLow
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle handle, out FileInformation info);
 
+    // Darwin's 64-bit struct stat. Read the inode from the opened descriptor,
+    // not the path, so replacing a file cannot substitute the ZIP input.
+    [StructLayout(LayoutKind.Explicit, Size = 144)]
+    private struct DarwinStat
+    {
+        [FieldOffset(0)] public uint Device;
+        [FieldOffset(8)] public ulong Inode;
+        [FieldOffset(48)] public long ModifiedSeconds;
+        [FieldOffset(56)] public long ModifiedNanoseconds;
+        [FieldOffset(96)] public long Size;
+    }
+
+    [DllImport("/usr/lib/libSystem.B.dylib", EntryPoint = "fstat", SetLastError = true)]
+    private static extern int StatArm64(SafeFileHandle handle, out DarwinStat stat);
+    [DllImport("/usr/lib/libSystem.B.dylib", EntryPoint = "fstat$INODE64", SetLastError = true)]
+    private static extern int StatX64(SafeFileHandle handle, out DarwinStat stat);
+
     private static CaptureFile Inspect(FileStream file)
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            int result = RuntimeInformation.ProcessArchitecture == Architecture.Arm64
+                ? StatArm64(file.SafeFileHandle, out var stat)
+                : StatX64(file.SafeFileHandle, out stat);
+            if (result != 0) throw new IOException("macOS could not verify this capture.");
+            return new(stat.Device, (uint)(stat.Inode >> 32), (uint)stat.Inode, stat.Size,
+                stat.ModifiedSeconds * 1_000_000_000L + stat.ModifiedNanoseconds);
+        }
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         if (!GetFileInformationByHandle(file.SafeFileHandle, out var info))
             throw new IOException("Windows could not verify this capture.");
         return new(info.Volume, info.IdHigh, info.IdLow, ((long)info.SizeHigh << 32) | info.SizeLow,

@@ -1,0 +1,167 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Quishot.Desktop.MainWindow" Title="Quishot" Width="414" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" WindowDecorations="None" CanResize="False"
+        Background="Transparent" TransparencyLevelHint="Transparent" Icon="/Assets/Quishot.ico"
+        Foreground="#F6F6F8" FontSize="13">
+  <Window.Styles><StyleInclude Source="/PanelTheme.axaml"/></Window.Styles>
+  <Border Name="PanelFrame" Classes="panel" Padding="14,14,14,15">
+    <StackPanel Spacing="10">
+      <StackPanel Name="Welcome" IsVisible="False" Margin="5,2,5,4" Spacing="14">
+        <Grid ColumnDefinitions="96,*,Auto,Auto" Background="Transparent" PointerPressed="DragPanel">
+          <Image Source="/Assets/wordmark.png" Stretch="Uniform"/>
+          <TextBlock Grid.Column="2" Name="ProgressText" FontSize="12" Foreground="#B9B9C2" Margin="0,0,10,0"/>
+          <Button Grid.Column="3" Classes="glyph" Click="DismissSetup" AutomationProperties.Name="Hide setup"><Viewbox><Path Data="M6 6 L18 18 M6 18 L18 6"/></Viewbox></Button>
+        </Grid>
+        <Border Height="1" Background="#19FFFFFF"/>
+        <StackPanel Spacing="7">
+          <TextBlock Name="WelcomeTitle" FontWeight="SemiBold" FontSize="19" LineHeight="25"/>
+          <TextBlock Name="WelcomeText" TextWrapping="Wrap" LineHeight="20" Foreground="#CBCBD4"/>
+        </StackPanel>
+        <Grid Name="ScreenStep" ColumnDefinitions="Auto,*,Auto">
+          <Button Name="RestartPreview" Content="Restart Quishot" Click="RestartApp"/>
+          <Button Name="AllowScreen" Grid.Column="2" Classes="primary" Padding="18,8" Height="36" Click="AllowAccess"/>
+        </Grid>
+        <StackPanel Name="KeyStep" Spacing="8">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+            <Button Content="Change shortcut" Click="ManageShortcuts"/>
+            <Button Name="OpenKeys" Content="Keyboard settings" Classes="primary" Padding="14,6" Height="36" Click="OpenKeyboardSettings"/>
+          </StackPanel>
+          <Button Content="Continue without a shortcut" HorizontalAlignment="Right" Click="SkipKey"/>
+        </StackPanel>
+        <StackPanel Name="ReadyStep" Spacing="12">
+          <Border Background="#19191C" CornerRadius="11" Padding="14,12">
+            <StackPanel Spacing="9">
+              <TextBlock Text="&#x2713;    Screen capture allowed" Foreground="#BCEAD8"/>
+              <StackPanel Orientation="Horizontal" Spacing="12"><TextBlock Text="&#x2713;" Foreground="#BCEAD8"/><TextBlock Name="ReadyShortcut"/></StackPanel>
+            </StackPanel>
+          </Border>
+          <ToggleButton Name="LoginToggle" Theme="{StaticResource CaptureSwitch}" Margin="-5,0,0,0" Content="Open at login" Click="LoginClicked"/>
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Content="Open capture bar" Click="CompleteSetup"/>
+            <Button Name="SetupPreferences" Grid.Column="2" Content="Open Preferences" Classes="primary" Padding="14,6" Height="36" Click="CompleteSetup"/>
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+      <StackPanel Name="Setup" Spacing="10">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" Background="Transparent" PointerPressed="DragPanel">
+          <Border Background="#19191C" CornerRadius="12" Padding="3" BorderBrush="#0EFFFFFF" BorderThickness="1" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+              <Button Name="PhotoTab" Classes="tab selected" Click="ScreenshotMode" Width="116" AutomationProperties.Name="Screenshot">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Viewbox><Path Data="M3 7 H6 L8 4 H16 L18 7 H20 Q22 7 22 9 V18 Q22 20 20 20 H4 Q2 20 2 18 V9 Q2 7 3 7 Z M16 13 A4 4 0 1 1 8 13 A4 4 0 1 1 16 13"/></Viewbox>
+                  <TextBlock Text="Screenshot"/>
+                </StackPanel>
+              </Button>
+              <Button Name="MovieTab" Classes="tab" Click="MovieMode" Width="92" AutomationProperties.Name="Record">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Viewbox><Path Data="M5 5 H13 Q16 5 16 8 V16 Q16 19 13 19 H5 Q2 19 2 16 V8 Q2 5 5 5 Z M16 10 L22 6 V18 L16 14"/></Viewbox>
+                  <TextBlock Text="Record"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+          <Button Grid.Column="1" Name="Brief" IsEnabled="False" Classes="glyph" Click="CopyBrief" ToolTip.Tip="Copy capture details for an agent" AutomationProperties.Name="Copy details">
+            <Viewbox><Path Data="M10 8 H19 Q21 8 21 10 V20 Q21 22 19 22 H10 Q8 22 8 20 V10 Q8 8 10 8 Z M15 5 V4 Q15 2 13 2 H5 Q3 2 3 4 V14 Q3 16 5 16 H5"/></Viewbox>
+          </Button>
+          <Button Grid.Column="2" Classes="glyph" Click="OpenFolder" ToolTip.Tip="Open captures" AutomationProperties.Name="Open captures">
+            <Viewbox><Path Data="M2 8 V6 Q2 4 4 4 H9 L12 7 H20 Q22 7 22 9 V18 Q22 20 20 20 H4 Q2 20 2 18Z M2 10 H22"/></Viewbox>
+          </Button>
+          <Button Grid.Column="3" Name="SettingsButton" Classes="glyph" Click="OpenPreferences" ToolTip.Tip="Preferences and shortcuts" AutomationProperties.Name="Preferences">
+            <Viewbox><Path Data="M10 2 H14 L14.8 4.4 L17 5.6 L19.4 5 L21.5 8.5 L19.7 10.4 V13.6 L21.5 15.5 L19.4 19 L17 18.4 L14.8 19.6 L14 22 H10 L9.2 19.6 L7 18.4 L4.6 19 L2.5 15.5 L4.3 13.6 V10.4 L2.5 8.5 L4.6 5 L7 5.6 L9.2 4.4Z M15.4 12 A3.4 3.4 0 1 1 8.6 12 A3.4 3.4 0 1 1 15.4 12"/></Viewbox>
+          </Button>
+          <Border Grid.Column="4" Width="1" Height="15" Margin="6,0" Background="#19FFFFFF"/>
+          <Button Grid.Column="5" Classes="glyph" Name="ClosePanel" Click="CloseBar" ToolTip.Tip="Hide Quishot   Esc" AutomationProperties.Name="Hide capture bar">
+            <Viewbox><Path Data="M6 6 L18 18 M6 18 L18 6"/></Viewbox>
+          </Button>
+        </Grid>
+        <Grid Name="Scopes" ColumnDefinitions="*,*,*,*" ColumnSpacing="8" Margin="0,3"/>
+        <Border Height="1" Background="#19FFFFFF"/>
+        <StackPanel Name="Effects" IsVisible="False" Orientation="Horizontal" Spacing="11" Margin="-4,-2,0,0">
+          <ToggleButton Name="Demo" Theme="{StaticResource CaptureSwitch}" ToolTip.Tip="Frame a window or app on a gradient">
+            <TextBlock Text="Demo background"/>
+          </ToggleButton>
+          <ToggleButton Name="Smooth" Theme="{StaticResource CaptureSwitch}" ToolTip.Tip="Ease pointer movement in the video">
+            <TextBlock Text="Smooth pointer"/>
+          </ToggleButton>
+        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto">
+          <ToggleButton Name="EditAfter" Theme="{StaticResource CaptureSwitch}" Margin="-4,0,0,0"
+                        ToolTip.Tip="Copy first, then open the editor">
+            <TextBlock Text="Edit after capture"/>
+          </ToggleButton>
+          <TextBlock Name="PrivateLabel" IsVisible="False" Foreground="#DAD1FF" Text="Privacy review on" ToolTip.Tip="Review before copying or saving"/>
+          <ToggleButton Name="Mic" Theme="{StaticResource CaptureSwitch}" IsVisible="False" IsChecked="False" Margin="-4,0,0,0"
+                        AutomationProperties.Name="Microphone" ToolTip.Tip="Narrate using the selected microphone">
+            <TextBlock Text="Microphone"/>
+          </ToggleButton>
+          <Button Grid.Column="1" Name="Shoot" IsDefault="True" Classes="primary" Height="36" Width="123" Click="BeginCapture">
+            <StackPanel Orientation="Horizontal" Spacing="13">
+              <TextBlock Name="ActionText" Text="Capture"/>
+              <Viewbox Width="16" Height="16"><Path Stroke="#66666D" Data="M21 5 V12 Q21 15 18 15 H3 M8 10 L3 15 8 20"/></Viewbox>
+            </StackPanel>
+          </Button>
+        </Grid>
+        <Border Name="SetupGuide" IsVisible="False" Background="#19191C" CornerRadius="11" Padding="12,10">
+          <StackPanel Spacing="5">
+            <TextBlock Name="GuideTitle" FontWeight="Medium" Foreground="#E0D9FF" Text="Set up the quick menu"/>
+            <TextBlock Name="GuideText" FontSize="12" Foreground="#CBCBD4" TextWrapping="Wrap"/>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Button Name="KeyboardSettings" Classes="secondary" Click="OpenKeyboardSettings" Content="Keyboard settings"/>
+              <Button Click="ManageShortcuts" Content="Change shortcut"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Name="Recent" IsVisible="False" CornerRadius="11" Background="#19191C" Padding="9">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="7">
+            <Border Background="#303036" Width="48" Height="36" CornerRadius="5" ClipToBounds="True">
+              <Grid>
+                <Viewbox Name="MovieIcon" IsVisible="False" Width="20" Height="20">
+                  <Path Width="24" Height="24" Stroke="#DAD1FF" StrokeThickness="1.8" StrokeJoin="Round"
+                        Data="M5 5 H13 Q16 5 16 8 V16 Q16 19 13 19 H5 Q2 19 2 16 V8 Q2 5 5 5 Z M16 10 L22 6 V18 L16 14"/>
+                </Viewbox>
+                <Image Name="Thumbnail" Stretch="Uniform"/>
+              </Grid>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+              <TextBlock Name="Result" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Name="Dimensions" LineHeight="15" Foreground="#B9B9C2" FontSize="11"/>
+            </StackPanel>
+            <Button Grid.Column="2" Name="CopyLast" Content="Copy" Click="CopyImage" ToolTip.Tip="Copy screenshot"/>
+            <Button Grid.Column="3" Name="Export" Classes="secondary" Click="SaveOrExport" Content="Export for agent"/>
+          </Grid>
+        </Border>
+        <CheckBox Name="IncludeVideo" IsVisible="False" IsChecked="True" Margin="4,-4,0,0"
+                  ToolTip.Tip="Turn off to export just marked frames and the timeline.">
+          <CheckBox.Resources>
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#9680F5"/>
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#9680F5"/>
+          </CheckBox.Resources>
+          <TextBlock Text="Include video in ZIP"/>
+        </CheckBox>
+        <Grid Name="UpdateRow" IsVisible="False" ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="4,0,0,0">
+          <TextBlock Name="UpdateMessage" Foreground="#DAD1FF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="12"/>
+          <Button Name="ViewRelease" Grid.Column="1" Click="OpenRelease" Content="View release" Classes="secondary"/>
+        </Grid>
+      </StackPanel>
+      <StackPanel Name="RecordingBar" IsVisible="False" Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent" PointerPressed="DragPanel">
+        <StackPanel Orientation="Horizontal" Spacing="9" Width="77">
+          <Ellipse Fill="#FF756F" Width="9" Height="9" VerticalAlignment="Center"/>
+          <TextBlock Name="Elapsed" FontWeight="SemiBold" FontSize="14" Text="00:00"/>
+        </StackPanel>
+        <StackPanel Name="Meter" IsVisible="False" Width="92" VerticalAlignment="Center" Spacing="4">
+          <TextBlock Name="MarkCount" FontSize="12" Foreground="#B9B9C2"/>
+          <Border Width="86" Height="4" HorizontalAlignment="Left" Background="#444448" CornerRadius="2">
+            <Border Name="LevelBar" HorizontalAlignment="Left" Height="4" Width="0" CornerRadius="2" Background="#C9BDFF"/>
+          </Border>
+        </StackPanel>
+        <Button Name="MarkButton" Margin="7,0,9,0" Width="77" Height="36" Click="MarkMoment" Foreground="White" ToolTip.Tip="Mark a moment" AutomationProperties.Name="Mark a moment">
+          <StackPanel Orientation="Horizontal" Spacing="5"><Viewbox Width="15" Height="15"><Path Data="M7 3 H17 Q19 3 19 5 V21 L12 16 L5 21 V5 Q5 3 7 3Z"/></Viewbox><TextBlock Name="MarkLabel" Text="Mark" FontWeight="Medium"/></StackPanel>
+        </Button>
+        <Button Name="StopButton" Classes="primary" Height="36" Width="36" Click="StopRecording" ToolTip.Tip="Stop recording" AutomationProperties.Name="Stop recording">
+          <Border Width="13" Height="13" Background="#19191C" CornerRadius="3"/>
+        </Button>
+      </StackPanel>
+      <TextBlock Name="Notice" IsVisible="False" Foreground="#FFBFB9" TextWrapping="Wrap" Margin="4,0"/>
+    </StackPanel>
+  </Border>
+</Window>

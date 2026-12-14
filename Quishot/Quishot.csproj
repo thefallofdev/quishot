@@ -11,9 +11,10 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Quishot.ico</ApplicationIcon>
     <AssemblyName>Quishot</AssemblyName>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Quishot.Core/Quishot.Core.csproj" />
     <PackageReference Include="ScreenRecorderLib" Version="7.0.1" />
     <InternalsVisibleTo Include="Quishot.Tests" />
     <EmbeddedResource Include="Quishot.ico" LogicalName="Quishot.ico" />

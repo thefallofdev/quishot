@@ -103,8 +103,6 @@ internal static class Native
     }
 }
 
-internal enum Scope { Region, Window, App, Screen }
-
 internal record Target(Scope Scope, RectI Bounds, nint Handle = 0)
 {
     public static Target Monitor(PointI point) => new(Scope.Screen, Forms.Screen.FromPoint(point).Bounds);

@@ -7,6 +7,8 @@ internal sealed class Controller : IDisposable
     private readonly Settings prefs;
     private readonly SessionLog log;
     private readonly CaptureBar bar;
+    private readonly ReleaseCheck updates = ReleaseCheck.ForApp(typeof(App).Assembly, Settings.Root, "QuishotSetup.exe");
+    private readonly DispatcherTimer updateTimer = new() { Interval = TimeSpan.FromMinutes(15) };
     private readonly Hotkeys hotkeys;
     private readonly Forms.NotifyIcon tray;
     private readonly Drawing.Icon icon;
@@ -55,6 +57,21 @@ internal sealed class Controller : IDisposable
             if (e.Button == Forms.MouseButtons.Right) ShowTrayMenu();
         };
         TrayLabel();
+        updateTimer.Tick += (_, _) => CheckWhenIdle();
+        updateTimer.Start();
+        CheckWhenIdle();
+    }
+
+    private async void CheckWhenIdle()
+    {
+        if (prefs.AutomaticUpdates && !busy && recording == null && !quitting) await CheckUpdates(false);
+    }
+
+    private async Task<ReleaseResult> CheckUpdates(bool manual)
+    {
+        var result = await updates.Check(manual);
+        if (!quitting && (manual || prefs.AutomaticUpdates) && (!result.Failed || result.Tag != null)) bar.ShowUpdate(result);
+        return result;
     }
 
     private void ShowTrayMenu()
@@ -98,7 +115,7 @@ internal sealed class Controller : IDisposable
         if (settings != null) { settings.Activate(); return; }
         toast?.Close();
         bar.Hide();
-        settings = new Preferences(prefs, hotkeys, () => Quit("settings"), () => region = null);
+        settings = new Preferences(prefs, hotkeys, () => Quit("settings"), () => region = null, () => CheckUpdates(true));
         settings.Closed += (_, _) => { settings = null; TrayLabel(); if (!quitting) Open(); };
         settings.Present(Here);
     }
@@ -114,13 +131,18 @@ internal sealed class Controller : IDisposable
         catch (Exception e) { Error(e); }
     }
 
-    private void Notice(string text, bool withActions = false, Screenshot? screenshot = null)
+    private void Notice(string text, bool withActions = false, Screenshot? screenshot = null, Capture? video = null)
     {
         toast?.Close();
         toast = new Feedback(text, withActions ? CopyBrief : null, withActions ? Folder : null,
             screenshot == null ? null : () => CopyScreenshotText(screenshot.Image),
             screenshot == null ? null : () => Reopen(screenshot),
-            screenshot == null ? null : () => Pin(screenshot));
+            screenshot == null ? null : () => Pin(screenshot),
+            video == null ? null : () =>
+            {
+                toast?.Close();
+                if (!video.OpenVideo()) Notice("Could not open this recording. Check the saved file.");
+            });
         toast.Closed += (_, _) => toast = null;
         toast.Present(Here, 1, 1);
     }
@@ -343,7 +365,7 @@ internal sealed class Controller : IDisposable
     private BitmapSource? Review(Target target, BitmapSource bitmap, bool textOnly, out bool copiedText, bool privacy, bool save)
     {
         var area = Forms.Screen.FromRectangle(target.Bounds).WorkingArea;
-        editor = new Editor(bitmap, area, privacy, textOnly, save);
+        editor = new Editor(bitmap, area, privacy, textOnly, save, prefs);
         try
         {
             Native.Place(editor, area);
@@ -453,7 +475,7 @@ internal sealed class Controller : IDisposable
             bar.CanCopy = true;
             last.SaveBrief();
             await Clip.File(path);
-            if (!quitting) Notice("Recording copied", true);
+            if (!quitting) Notice("Recording copied", true, video: last);
         }
         finally
         {
@@ -487,6 +509,7 @@ internal sealed class Controller : IDisposable
 
     public void Dispose()
     {
+        updateTimer.Stop();
         bar.Quitting = true;
         hotkeys.Dispose();
         tray.Visible = false;

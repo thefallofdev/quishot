@@ -1,5 +1,7 @@
 # Build and test
 
+For the separate Windows and Apple silicon capture and recording app, see [Mac and Windows preview guide](avalonia.md).
+
 Use 64-bit Windows 11 with Media Foundation, the Visual C++ x64 runtime, the .NET 10 SDK and Python 3. Install NSIS 3 to build the installer. The packager looks for `makensis` on PATH or in its usual Program Files folder, and accepts a `MAKENSIS` override.
 
 ```powershell
@@ -56,6 +58,12 @@ Download the installer and `SHA256SUMS.txt` from the [same GitHub release](https
 - **For agent** includes local paths, which can reveal your Windows username. ZIP exports use relative names. Quishot checks file identity, size and last write time before exporting each item. This detects common changes and replacements without hashing large recordings. Inspect the contents yourself before sharing.
 - For a dependency check, run `dotnet restore tests -p:Platform=x64 -p:NuGetAuditMode=all` followed by `dotnet package list --project Quishot --include-transitive --vulnerable`. Also run the security and packaged checks above before releasing a new installer.
 
+## In-app update checks
+
+The Windows source build checks GitHub for a newer stable `vX.Y.Z` release with an uploaded `QuishotSetup.exe`. Published v0.6.0 has no update checker. After installing a build with this change, users can choose **Settings → Check for updates** or wait for the daily background check. To disable background requests, turn off **Settings > General > Check for updates automatically**. Manual checks remain available. A new version adds a **View release** link to the capture panel. The app does not download or run the installer. Quit Quishot before upgrading.
+
+Keep the installer version in sync with the tag. The [preview update notes](avalonia.md#updates) describe the shared request, cache and preview ZIP names.
+
 ## Automated release checks
 
 The [Windows workflow](../.github/workflows/security.yml) runs on pull requests to main, pushes to main, version tags, a weekly schedule and manual runs. It audits transitive NuGet packages, builds with .NET security analyzers, runs `--security` and checks the version and executable inside the installer. The interactive checks above still need a Windows desktop.
@@ -71,6 +79,8 @@ gh attestation verify QuishotSetup.exe -R thefallofdev/quishot --signer-workflow
 Public releases through v0.6.0 have checksums only. New GitHub Actions builds on main and version tags also receive a GitHub attestation. It ties the exact installer to a workflow and commit. It does not supply a Windows publisher signature.
 
 Quishot does not yet have a Windows publisher certificate. The packager gives the app and installer the same product name and version, including the source commit. For a signed release, sign and verify the app first, package that file, then sign and verify the installer. Generate checksums and attestations from the final bytes. Never reuse a previous build’s attestation.
+
+For local Authenticode signing, set `QUISHOT_SIGNING_THUMBPRINT` to the certificate thumbprint in the Windows user certificate store. Set `SIGNTOOL` to the Windows SDK SignTool path if it is not on PATH. Run `python tools/package.py --installer --sign`. The command requires an explicit certificate, timestamps both signatures and verifies them. It stops on signing or verification failure. The current hosted build has no publisher certificate. For release files, follow the [checksum and immutable release steps](avalonia.md#release-verification) after signing.
 
 ## Local diagnostics
 

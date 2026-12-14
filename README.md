@@ -6,12 +6,13 @@
 </h1>
 
 <p align="center">
-  Screenshots and narrated recordings for Windows. Mark the exact moment you want a person or an AI agent to see.
+  Screenshots and narrated recordings for Windows and Apple silicon Macs. Mark the exact moment you want a person or an AI agent to see.
 </p>
 
 <p align="center">
   <a href="https://github.com/thefallofdev/quishot/releases/latest/download/QuishotSetup.exe"><strong>Download for Windows</strong></a> ·
-  <a href="#install">CLI install</a> ·
+  <a href="https://github.com/thefallofdev/quishot/releases/latest/download/Quishot-macOS-arm64.zip"><strong>Download for Mac</strong></a> ·
+  <a href="#install">Installation</a> ·
   <a href="https://github.com/thefallofdev/quishot/releases/download/v0.6.0/Quishot-Demo.mp4">Download 20-second demo (MP4)</a> ·
   <a href="#screenshots">Screenshots</a>
 </p>
@@ -36,20 +37,28 @@ If recording components are missing, install the [Microsoft Visual C++ x64 runti
 
 The installer is unsigned. Windows may show a publisher warning. You can [check the download](docs/development.md#security-and-privacy) against the SHA-256 checksum in the release.
 
+**Mac with Apple silicon** (macOS 14+ for screenshots, macOS 15+ for recording)
+
+1. Download [Quishot-macOS-arm64.zip](https://github.com/thefallofdev/quishot/releases/latest/download/Quishot-macOS-arm64.zip). The app is ad-hoc signed and **not notarized by Apple**. macOS may block it. Verify the ZIP against `SHA256SUMS.txt` on the same release with `shasum -a 256 ~/Downloads/Quishot-macOS-arm64.zip`. See [Apple's guidance on opening downloaded apps](https://support.apple.com/en-us/102445).
+2. Quit any running preview, unzip the download, move **Quishot.app** to Applications and open it. Follow setup to allow screen recording. Microphone access is optional. macOS may ask again after an upgrade.
+3. Use the **Q** in the menu bar or set up **Shift + Command + 3**. You can keep Apple's screenshot shortcut and choose another combination in Preferences. See the [Mac guide](docs/avalonia.md).
+
+**Updates** are notification-only. Check manually in Settings or Preferences, or turn off automatic daily checks in General. No installer is downloaded or run by the checker.
+
 ## Capture
 
-Press **Ctrl + Shift + 3**, scroll to an action and **left-click**. **Esc** cancels. Open **Settings** at the bottom of that menu or right-click the **Q** beside the clock.
+On Windows, press **Ctrl + Shift + 3**, scroll to an action and **left-click**. **Esc** cancels. Open **Settings** at the bottom of that menu or right-click the **Q** beside the clock.
 
 Choose **Region** to drag a selection or **Screen** for the display under the pointer. **Repeat last region** takes a fresh screenshot of the same area until you quit or change displays.
 
 **Window** and **[App](docs/screenshots/app-hover.png)** highlight the window under your pointer. Click to capture it. In **App**, press **Tab** to [choose from a list](docs/screenshots/apps.png), including windows behind other apps. Turn off **Settings → Capture → Highlight windows** to open the App list directly. Window always uses point-and-click selection.
 
-- **Screenshots** copy immediately. Click the **pencil** on the confirmation or choose **Edit last screenshot** in the quick menu after the popup disappears. Enable **Edit after capture** to edit every time. Left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. **Enter** updates the clipboard and the original PNG if available. **Esc** cancels the edit. The original may remain in clipboard history.
+- **Screenshots** copy immediately. Click the **pencil** on the confirmation or choose **Edit last screenshot** in the quick menu after the popup disappears. Enable **Edit after capture** to edit every time. Left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. Choose a color to keep it across tools and screenshots. Cover stays black. **Enter** updates the clipboard and the original PNG if available. **Esc** cancels the edit. The original may remain in clipboard history.
 - **[Pin last screenshot](docs/screenshots/pin.png)** keeps a floating reference above other windows. Use the quick menu or the pin beside the pencil. Pin multiple images, drag to move, scroll to resize, and double-click to reset the size. Hover for **×** or press **Esc** on the active pin. Quishot hides pins during capture.
 - **Edit and pin** use the last confirmed screenshot, even after you copy text or record a video. Quishot keeps it and any open pins in memory until you quit. Both shortcuts start unassigned.
 - **Clipboard only** — turn off **Settings → Capture → Save screenshots** to skip PNG files, including edits. Paste the image directly. File paths and agent ZIPs require a saved capture. Recordings and marked frames still save normally.
 - **Privacy mode** opens screenshots and text selections on the Cover tool before anything is saved or copied. Drag to hide sensitive pixels, then press **Enter** to confirm or **Esc** to discard. Redaction is manual. Video and marked frames are separate and receive no redaction.
-- **[Copy text](docs/screenshots/copy-text.png)** runs locally with Windows OCR. Press **Ctrl + Shift + 2** and drag around text to copy it without saving a file. You can also choose Copy text in the quick menu, editor or screenshot confirmation. Check the result before pasting code.
+- **[Copy text](docs/screenshots/copy-text.png)** runs locally with Apple Vision or Windows OCR. On Windows, press **Ctrl + Shift + 2** and drag around text to copy it without saving a file. You can also choose Copy text in the quick menu, editor or screenshot confirmation. Check the result before pasting code.
 - **Recordings** center a contrasting ring around the visible pointer. The tip shows where you click. Turn on **Microphone** for narration. Open the quick menu to mark a moment or stop. Each mark saves a still frame and a timestamp.
 - **[Demo background](docs/screenshots/demo.png)** frames a Window or App recording on a soft gradient. **Smooth pointer** eases the recorded arrow along your path, including clicks and drags. Fast actions can lead the arrow slightly. Both effects run live and are off by default.
 - **For agent** copies the local path and marked moments. Choose **Export for agent** in the quick menu to save and copy a ZIP of your latest capture, marked frames and a timeline with relative paths. Paste or attach it to share. Turn off **Include video in ZIP** to send just the frames and timeline for a recording with marks.

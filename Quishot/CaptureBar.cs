@@ -10,6 +10,8 @@ internal sealed class CaptureBar : PanelWindow
     private readonly Switch edit, mic, backdrop, smoothing;
     private readonly StackPanel review = Row(Icon("hide", 17, Accent), Gap(8), Label("Privacy mode", 13, Accent, true));
     private readonly StackPanel demoOptions;
+    private readonly Button update;
+    private ReleaseResult? release;
     private bool recording;
     private Scope photoScope;
     private Scope Current => recording ? prefs.RecordScope : photoScope;
@@ -56,11 +58,20 @@ internal sealed class CaptureBar : PanelWindow
         action = Button("Capture", "Capture", () => Requested?.Invoke(Current, recording), 123, true);
         action.IsDefault = true;
         var bottom = Opposite(switches, action);
+        update = Button("", "View release on GitHub", null);
+        update.Click += (_, _) =>
+        {
+            if (release?.OpenPage() != true) update.Content = "Couldn’t open GitHub";
+        };
+        update.Visibility = Visibility.Collapsed;
+        update.Foreground = Accent;
+        update.Height = 32;
+        update.Margin = new Thickness(0, 5, 0, 0);
         Body.Child = new StackPanel
         {
             Margin = new Thickness(14),
             Children ={top,scopes,Rule(),demoOptions,
-            new Border { Padding=new Thickness(0,10,0,0),Child=bottom } }
+            new Border { Padding=new Thickness(0,10,0,0),Child=bottom },update }
         };
         PreviewKeyDown += (_, e) =>
         {
@@ -118,11 +129,21 @@ internal sealed class CaptureBar : PanelWindow
         Refresh();
     }
 
+    internal void ShowUpdate(ReleaseResult result)
+    {
+        release = result;
+        update.Visibility = result.Tag == null ? Visibility.Collapsed : Visibility.Visible;
+        update.Content = $"Update available · {result.Tag}    View release ↗";
+        ResizeBar();
+    }
+
+    private void ResizeBar() => Height = 220 + Shadow * 2 + (recording ? 38 : 0) + (release?.Tag == null ? 0 : 37);
+
     internal void Mode(bool video)
     {
         recording = video;
         demoOptions.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
-        Height = 220 + Shadow * 2 + (video ? 38 : 0);
+        ResizeBar();
         shot.Foreground = video ? Muted : White;
         movie.Foreground = video ? White : Muted;
         shot.Background = video ? Brushes.Transparent : Active;

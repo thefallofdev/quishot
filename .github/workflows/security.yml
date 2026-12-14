@@ -62,10 +62,12 @@ jobs:
           if ($setup.VersionInfo.ProductName -cne 'Quishot' -or $app.VersionInfo.ProductName -cne 'Quishot') { throw 'Wrong product name' }
           if ($setup.VersionInfo.ProductVersion -cne $app.VersionInfo.ProductVersion) { throw 'Installer and app product versions differ' }
           if ($app.VersionInfo.ProductVersion -ne "$version+$env:GITHUB_SHA") { throw 'Wrong app version or commit' }
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Wrong release tag' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -notmatch '-preview\.\d+$' -and $env:GITHUB_REF_NAME -ne "v$version") { throw 'Wrong release tag' }
           7z x $setup.FullName Quishot.exe -oartifacts/verify -y -bso0
           if ($LASTEXITCODE -ne 0 -or (Get-FileHash artifacts/verify/Quishot.exe).Hash -ne (Get-FileHash $app.FullName).Hash) { throw 'Incorrect installer payload' }
-          "$((Get-FileHash $setup.FullName).Hash.ToLowerInvariant())  QuishotSetup.exe" | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
+          python tools/checksums.py artifacts/QuishotSetup.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Checksum generation failed' }
+          python tools/checksums.py --verify artifacts/QuishotSetup.exe
       - name: Save the verified installer
         if: github.event_name != 'pull_request' && github.event_name != 'schedule'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
