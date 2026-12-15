@@ -71,7 +71,7 @@ internal sealed class Preferences : PanelWindow
     private readonly StackPanel[] pages = [new(), new(), new()];
 
     public Preferences(Settings prefs, Hotkeys hotkeys, Action quit, Action? forgetRegion = null,
-        Func<Task<ReleaseResult>>? checkUpdates = null) : base("Quishot settings", 412, 544, taskbar: true)
+        Func<Task<ReleaseResult>>? checkUpdates = null) : base("Quishot settings", 412, 600, taskbar: true)
     {
         this.prefs = prefs;
         this.hotkeys = hotkeys;
@@ -186,6 +186,35 @@ internal sealed class Preferences : PanelWindow
         content.Children.Add(Rule());
         content.Children.Add(Section("Recording"));
         content.Children.Add(micRow);
+        var qualities = Row();
+        var hint = Label("", 12, Muted);
+        hint.Margin = new Thickness(0, 3, 0, 6);
+        void RefreshQuality()
+        {
+            foreach (Button button in qualities.Children)
+            {
+                bool selected = (RecordingQuality)button.Tag == prefs.Quality;
+                button.Background = selected ? Active : Brushes.Transparent;
+                button.Foreground = selected ? White : Muted;
+            }
+            hint.Text = prefs.Quality.Hint();
+        }
+        foreach (var quality in Enum.GetValues<RecordingQuality>())
+        {
+            var button = Button(quality.ToString(), $"{quality} video quality", () =>
+            {
+                prefs.Quality = quality;
+                RefreshQuality();
+                prefs.Save();
+            }, 82);
+            button.Tag = quality;
+            button.FontSize = 12;
+            button.ToolTip = quality.Hint();
+            qualities.Children.Add(button);
+        }
+        RefreshQuality();
+        content.Children.Add(Opposite(Label("Video quality"), Surface(qualities)));
+        content.Children.Add(hint);
         AddToggle(content, "Demo background", "Frame Window and App recordings on a soft gradient.",
             prefs.DemoBackground, value => prefs.DemoBackground = value);
         AddToggle(content, "Smooth pointer", "Ease movement in the video, including clicks and drags.",
@@ -213,7 +242,7 @@ internal sealed class Preferences : PanelWindow
         AddToggle(capture, "Include video in ZIP", "Turn off to share only marked frames and timestamps.",
             prefs.IncludeVideo, value => prefs.IncludeVideo = value);
 
-        var bottom = Opposite(Button("Quit Quishot", "Quit Quishot", () => { Close(); quit(); }),
+        var bottom = Opposite(Button("Quit Quishot", "Quit Quishot", quit),
             Button("Done", "Done", Close, 80, true));
         var check = Button("Check for updates", "Check for updates", null);
         check.Foreground = Accent;

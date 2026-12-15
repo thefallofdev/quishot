@@ -18,6 +18,15 @@ var temp = Directory.CreateTempSubdirectory("quishot-check-");
 try
 {
     var folder = temp.FullName;
+    Check(default(RecordingQuality) == RecordingQuality.Standard &&
+        RecordingQuality.Standard.Bitrate(1294, 974) == 5_041_424 &&
+        RecordingQuality.High.Bitrate(1294, 974) == 10_082_848 &&
+        RecordingQuality.Maximum.Bitrate(1294, 974) == 20_165_696,
+        "Video quality preserves the default and doubles or quadruples the target");
+    Check(RecordingQuality.Standard.Bitrate(320, 180) == 2_000_000 &&
+        RecordingQuality.High.Bitrate(320, 180) == 4_000_000 &&
+        RecordingQuality.Maximum.Bitrate(4096, 2304) == 128_000_000,
+        "Quality choices still differ for small and 4K recordings");
     await UpdateChecks.Run(folder, Check);
     if (args.Contains("--github"))
     {

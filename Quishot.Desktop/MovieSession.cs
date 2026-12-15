@@ -4,7 +4,7 @@ using Avalonia;
 namespace Quishot.Desktop;
 
 internal sealed record MovieTarget(Scope Scope, nint Display, PixelRect Bounds, Candidate? Window, string? InputId = null,
-    Tile[]? Tiles = null, bool Demo = false, bool Smooth = false);
+    Tile[]? Tiles = null, bool Demo = false, bool Smooth = false, RecordingQuality Quality = RecordingQuality.Standard);
 
 // Native encoders own the file until they finish. Capture takes a file identity,
 // so constructing it any earlier would invalidate the first export.

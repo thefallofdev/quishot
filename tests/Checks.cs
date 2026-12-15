@@ -23,7 +23,7 @@ internal static partial class Checks
     {
         Directory.CreateDirectory(Dir);
         var profile = args.Contains("--security") ? "security-" + Guid.NewGuid().ToString("N")
-            : args.Contains("--colors") || args.Contains("--controls") ? "isolated-" + Guid.NewGuid().ToString("N")
+            : args.Contains("--colors") || args.Contains("--controls") || args.Contains("--quality") ? "isolated-" + Guid.NewGuid().ToString("N")
             : "test-profile";
         Environment.SetEnvironmentVariable("QUISHOT_HOME", Path.GetFullPath(Path.Combine("artifacts", profile)));
         Forms.Application.SetHighDpiMode(Forms.HighDpiMode.PerMonitorV2);
@@ -265,6 +265,8 @@ internal static partial class Checks
 
     private static async Task Run(string[] args)
     {
+        if (args.Contains("--pointer")) { await PointerChecks(); return; }
+        if (args.Contains("--quality")) { await QualityChecks(); return; }
         if (args.Contains("--controls")) { await ControlsCheck(); return; }
         if (args.Contains("--colors")) { await ColorChecks(); return; }
         if (args.Contains("--security")) { SecurityChecks(); return; }

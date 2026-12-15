@@ -24,7 +24,7 @@ internal static partial class Checks
         await Task.Delay(160);
     }
 
-    private static async Task PopupChecks(PointI center, string folder)
+    private static async Task PopupChecks(nint bar, PointI center, string folder)
     {
         async Task Focus()
         {
@@ -52,7 +52,15 @@ internal static partial class Checks
             await Drag(new PointI(x - 103, y - 47), new PointI(x + 103, y + 60), right);
             KeyPress(13, false);
         }
+        Assert(Native.IsWindowVisible(bar), "Capture bar starts open");
         var settings = await SettingsFromMenu();
+        Assert(!Native.IsWindowVisible(bar), "Settings temporarily hides the capture bar");
+        await ClickButton(settings, "Close settings");
+        Assert(!Native.IsWindowVisible(settings) && Native.IsWindowVisible(bar),
+            "Closing quick menu Settings restores a previously open capture bar");
+        await ClickButton(bar, "Hide to tray   Esc");
+        Assert(!Native.IsWindowVisible(bar), "Capture bar starts hidden for the second check");
+        settings = await SettingsFromMenu();
         var mic = FindButton(settings, "Change microphone")!.Current.BoundingRectangle;
         var centerMic = new PointI((int)(mic.Left + mic.Width / 2), (int)(mic.Top + mic.Height / 2));
         var micArea = new RectI((int)mic.Left, (int)mic.Top, (int)mic.Width, (int)mic.Height);
@@ -70,7 +78,8 @@ internal static partial class Checks
         await Task.Delay(160);
         Assert(AutomationElement.FocusedElement.Current.ProcessId == child.Id, "Tab still navigates Settings");
         await ClickButton(settings, "Done");
-        await WaitFor("Quishot");
+        Assert(!child.HasExited && !Native.IsWindowVisible(settings) && !Native.IsWindowVisible(bar),
+            "Closing Settings from the quick menu leaves the capture bar hidden");
         await Region();
         var popup = await WaitFor("Screenshot copied");
         var original = Clipboard.GetImage()!;

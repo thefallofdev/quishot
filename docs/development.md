@@ -20,6 +20,8 @@ dotnet run --project tests -c Release -p:Platform=x64 -- --ui
 dotnet run --project tests -c Release -p:Platform=x64 -- --ocr
 dotnet run --project tests -c Release -p:Platform=x64 -- --contrast
 dotnet run --project tests -c Release -p:Platform=x64 -- --demo
+dotnet run --project tests -c Release -p:Platform=x64 -- --pointer
+dotnet run --project tests -c Release -p:Platform=x64 -- --quality
 dotnet run --project tests -c Release -p:Platform=x64 -- --sources
 dotnet run --project tests -c Release -p:Platform=x64 -- --capture
 dotnet run --project tests -c Release -p:Platform=x64 -- --package
@@ -34,10 +36,13 @@ dotnet run --project tests -c Release -p:Platform=x64 -- --security
 
 - The `--ocr` and `--package` checks use the English Windows OCR language pack and compare actual recognized text. The app uses your Windows language preferences and falls back to an installed recognizer.
 - `--contrast` checks flattened annotations and decodes the recorded ring in a light/dark transition. `--demo` checks window isolation, framing and motion. `--package-demo` toggles both effects, drives the mouse along two curves and tracks the arrow in the encoded video.
+- `--pointer` records a moving pointer over a still window with and without the demo background. It checks frame timing, duplicate rings, exits and re-entry in the saved MP4s without moving your mouse.
+- `--quality` checks all three General settings in an isolated profile and measures the encoded bitrate of the same scrolling text at each level. Use a 100% display for the 1294 × 974 fixture.
+- `--package-demo` also checks the Play button in the recording confirmation. Add `--play` to open the test MP4 in your default player.
 - `--workflows` exercises review and cancel, OCR after redaction, repeat capture, screenshot ZIPs, optional shortcuts and overlapping windows. `--package` also verifies the contents of full and frames-only ZIPs.
 - `--region-lifetime` captures a 1216 × 687 test pattern with editing off. It checks the saved and copied pixels, automatic dismissal, Windows tray registration, repeated hotkeys and reopening the original capture bar. Use a primary work area of at least 1320 × 780.
 - `--app-picker` checks hover selection, Tab access to a covered window, recording, the disabled setting and a clean exit through Settings.
-- `--popup` checks the Settings row, microphone selector focus, one-off edits, cancellation, and clipboard-only screenshots with automatic editing and privacy review.
+- `--popup` opens Settings through the quick menu with the capture bar both visible and hidden. It checks that closing Settings restores the prior state. It also checks microphone selector focus, one-off edits, cancellation, and clipboard-only screenshots with automatic editing and privacy review.
 - `--pins` reopens a screenshot after the popup expires, verifies edited pixels and file handling, and exercises pinning, drag, zoom, reset, capture exclusion and dismissal.
 - `--security` checks privacy defaults on settings errors, exclusive file creation and refusal to export replaced screenshots, videos or marked frames. It uses disposable files in a separate test profile.
 - The optional `--mic` check records about three seconds from the default microphone, checks the AAC stream, reports its peak and deletes the clip. A zero peak means no detected signal.

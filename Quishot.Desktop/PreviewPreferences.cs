@@ -78,6 +78,7 @@ internal sealed class PreviewPreferences
     public bool Highlight { get; set; } = true;
     public bool Demo { get; set; }
     public bool Smooth { get; set; }
+    public RecordingQuality Quality { get; set; }
     public bool IncludeVideo { get; set; } = true;
     public bool RememberRegion { get; set; } = true;
     public Scope RecordScope { get; set; } = Scope.Region;
@@ -106,7 +107,7 @@ internal sealed class PreviewPreferences
             var prefs = JsonSerializer.Deserialize<PreviewPreferences>(stream, Json);
             if (prefs?.Keys != null && !string.IsNullOrWhiteSpace(prefs.Folder) &&
                 Path.IsPathFullyQualified(prefs.Folder) && !prefs.Folder.Contains('\0') &&
-                prefs.RecordScope is Scope.Region or Scope.Window or Scope.App or Scope.Screen &&
+                prefs.RecordScope is Scope.Region or Scope.Window or Scope.App or Scope.Screen && Enum.IsDefined(prefs.Quality) &&
                 prefs.Keys.All(pair => Labels.ContainsKey(pair.Key) && pair.Value.Valid) &&
                 prefs.Keys.Values.Where(k => !k.IsOff).GroupBy(k => k).All(group => group.Count() == 1))
             {

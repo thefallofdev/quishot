@@ -22,6 +22,7 @@ internal sealed class PointerHalo
     private readonly Lock updateLock = new();
     private PointI? position;
     private int active = 3, goal = 3, candidate = -1;
+    private bool holdShade;
     private int click;
     private long clickUntil;
     private readonly string[] paths = new string[Colors.Length];
@@ -102,12 +103,20 @@ internal sealed class PointerHalo
         int preferred = Math.Abs(dark - light) < count * .35 ? goal : dark > light ? 0 : Lightest;
         if (preferred == candidate) goal = preferred;
         candidate = preferred;
-        // Submit at most one color change per encoded frame.
+        // Overlay image changes are asynchronous. Give an intermediate
+        // shade two frames to reach the encoder before replacing it. Click
+        // feedback and pointer position never wait for a color transition.
         lock (updateLock)
         {
             var desired = Environment.TickCount64 < clickUntil ? Lightest + click : goal;
+            if (holdShade)
+            {
+                holdShade = false;
+                if (desired <= Lightest) return;
+            }
             if (active == desired) return;
             active = animate && active <= Lightest && desired <= Lightest ? active + Math.Sign(desired - active) : desired;
+            holdShade = active != desired;
             Layer.SourcePath = paths[active];
             recorder.GetDynamicOptionsBuilder().SetUpdatedOverlay(Layer).Apply();
         }

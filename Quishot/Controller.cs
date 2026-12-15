@@ -109,14 +109,21 @@ internal sealed class Controller : IDisposable
         if (hotkeys.Failed.Count > 0) Notice("Shortcut unavailable. Change it in Settings.");
     }
 
-    private void Options()
+    private void Options() => Options(bar.IsVisible);
+
+    private void Options(bool restoreBar)
     {
         if (busy || recording != null || quitting || menu != null) return;
         if (settings != null) { settings.Activate(); return; }
         toast?.Close();
         bar.Hide();
         settings = new Preferences(prefs, hotkeys, () => Quit("settings"), () => region = null, () => CheckUpdates(true));
-        settings.Closed += (_, _) => { settings = null; TrayLabel(); if (!quitting) Open(); };
+        settings.Closed += (_, _) =>
+        {
+            settings = null;
+            TrayLabel();
+            if (restoreBar && !quitting) Open();
+        };
         settings.Present(Here);
     }
 
@@ -246,6 +253,8 @@ internal sealed class Controller : IDisposable
     private void Quick()
     {
         toast?.Close();
+        // The quick menu temporarily hides the bar before Settings can open.
+        bool restoreBar = bar.IsVisible;
         bar.Hide();
         var active = recording != null;
         var actions = QuickMenu.Actions(active, prefs.RememberRegion);
@@ -256,7 +265,7 @@ internal sealed class Controller : IDisposable
         finally { menu = null; }
         if (choice == null) return;
         // One-off utilities leave the last capture choice selected.
-        if (choice == QuickMenu.SettingsItem) { Options(); return; }
+        if (choice == QuickMenu.SettingsItem) { Options(restoreBar); return; }
         if (!active && choice.Action is not (Command.EditLast or Command.PinLast)) lastChoice = choice;
         if (active)
         {
@@ -458,7 +467,7 @@ internal sealed class Controller : IDisposable
     {
         var path = Capture.NewPath(prefs.Folder, "mp4");
         using var session = new Recording(target, path, prefs.Voice, prefs.Mic,
-            demoBackground: prefs.DemoBackground, smoothPointer: prefs.SmoothPointer);
+            demoBackground: prefs.DemoBackground, smoothPointer: prefs.SmoothPointer, quality: prefs.Quality);
         recording = session;
         TrayLabel();
         try

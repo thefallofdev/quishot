@@ -26,6 +26,7 @@ internal sealed class Settings
     public bool Voice { get; set; }
     public bool DemoBackground { get; set; }
     public bool SmoothPointer { get; set; }
+    public RecordingQuality Quality { get; set; }
     public bool RememberRegion { get; set; } = true;
     public bool SaveScreenshots { get; set; } = true;
     public string? AnnotationColor { get; set; }
@@ -58,7 +59,7 @@ internal sealed class Settings
                     keys.TryAdd(command, keys.ContainsValue(shortcut) ? new Shortcut(ModifierKeys.None, Key.None) : shortcut);
             }
             if (settings != null && !string.IsNullOrWhiteSpace(settings.Folder) && Path.IsPathFullyQualified(settings.Folder)
-                && Enum.IsDefined(settings.RecordScope) && settings.Keys != null
+                && Enum.IsDefined(settings.RecordScope) && Enum.IsDefined(settings.Quality) && settings.Keys != null
                 && settings.Keys.Count == Enum.GetValues<Command>().Length
                 && Enum.GetValues<Command>().All(k => settings.Keys.GetValueOrDefault(k) is { } key &&
                     Enum.IsDefined(key.Key) && (key.Mods & ~allowed) == 0 &&

@@ -192,7 +192,7 @@ internal sealed partial class MainWindow : Window
                 await Task.Delay(120);
                 var bounds = window?.Bounds ?? (plan!.Tiles.Length == 1 ? plan.Tiles[0].Source : new PixelRect(plan.Size));
                 await StartMovie(new MovieTarget(mode, desktop.Display, bounds, window, prefs.InputId,
-                    plan?.Tiles, prefs.Demo && window != null, prefs.Smooth));
+                    plan?.Tiles, prefs.Demo && window != null, prefs.Smooth, prefs.Quality));
             }
             else
             {

@@ -36,6 +36,8 @@ final class FrameMixer {
     // It exercises the same compositor without moving the user's real pointer.
     private let checkingMotion = CommandLine.arguments.contains("--check-effects")
     private var previous: CGPoint?
+    private var lastSlice: VideoSlice?
+    private var exit: (edge: CGPoint, start: Int)?
     private var icons: [Int: CIImage] = [:]
     private var tick = 0
     private var light = false
@@ -58,12 +60,16 @@ final class FrameMixer {
         base = CIImage(color:.black).cropped(to:extent)
         matte = pad > 0 ? DemoMatte.make(width:width,height:height,pad:pad,space:space) : nil
         encoder = try AVAssetWriter(outputURL:url,fileType:.mp4)
+        // The low two bits are the demo and smoothing switches. Calculate
+        // bitrate from the final padded and scaled pixels, as on Windows.
+        let multiplier = max(1, Int(flags >> 2))
+        let bitrate = min(32_000_000, max(2_000_000, width * height * 4)) * multiplier
         picture = AVAssetWriterInput(mediaType:.video,outputSettings:[
             AVVideoCodecKey:AVVideoCodecType.h264, AVVideoWidthKey:width, AVVideoHeightKey:height,
             AVVideoColorPropertiesKey:[AVVideoColorPrimariesKey:AVVideoColorPrimaries_ITU_R_709_2,
                 AVVideoTransferFunctionKey:AVVideoTransferFunction_ITU_R_709_2,
                 AVVideoYCbCrMatrixKey:AVVideoYCbCrMatrix_ITU_R_709_2],
-            AVVideoCompressionPropertiesKey:[AVVideoAverageBitRateKey:min(32_000_000,max(2_000_000,width*height*4)),
+            AVVideoCompressionPropertiesKey:[AVVideoAverageBitRateKey:bitrate,
                 AVVideoExpectedSourceFrameRateKey:30, AVVideoMaxKeyFrameIntervalKey:60, AVVideoAllowFrameReorderingKey:false]])
         picture.mediaTimeScale = 60000
         picture.expectsMediaDataInRealTime = true
@@ -136,17 +142,43 @@ final class FrameMixer {
             mouse = CGPoint(x:bounds.minX + bounds.width*(0.5+0.25*tanh((Double(tick)-48)/28)),
                             y:bounds.minY + bounds.height*0.28)
         }
-        guard let slice = slices.first(where:{ $0.desktop.contains(mouse) }) else { previous = nil; return nil }
+        let current = slices.first(where:{ $0.desktop.contains(mouse) })
+        guard let slice = current ?? lastSlice else { return nil }
         let rect = place(slice.destination)
-        let down = (checkingMotion && tick % 45 < 9) || CGEventSource.buttonState(.combinedSessionState,button:.left) ||
-                   CGEventSource.buttonState(.combinedSessionState,button:.right)
+        let down = current != nil && ((checkingMotion && tick % 45 < 9) ||
+            CGEventSource.buttonState(.combinedSessionState,button:.left) ||
+            CGEventSource.buttonState(.combinedSessionState,button:.right))
         var p = CGPoint(x:rect.minX+(mouse.x-slice.desktop.minX)/slice.desktop.width*rect.width,
                         y:rect.maxY-(mouse.y-slice.desktop.minY)/slice.desktop.height*rect.height)
-        if smooth, let old = previous, hypot(old.x-p.x,old.y-p.y)<CGFloat(width)*0.5 {
-            let rate = down ? 0.8 : 0.45
-            p = CGPoint(x:old.x+(p.x-old.x)*rate, y:old.y+(p.y-old.y)*rate)
+        if current == nil {
+            // Finish a smoothed exit at the first crossed edge. Freeze the
+            // destination so motion outside the selection cannot move the icon.
+            guard smooth, let old = previous else { return nil }
+            if exit == nil {
+                let dx = p.x - old.x, dy = p.y - old.y
+                var t: CGFloat = 1
+                if dx != 0 { t = min(t, ((dx > 0 ? rect.maxX - 1 : rect.minX) - old.x) / dx) }
+                if dy != 0 { t = min(t, ((dy > 0 ? rect.maxY : rect.minY + 1) - old.y) / dy) }
+                exit = (CGPoint(x:old.x + dx * max(0,t), y:old.y + dy * max(0,t)), tick)
+            }
+            guard let ending = exit, tick - ending.start < 6 else {
+                previous = nil
+                lastSlice = nil
+                exit = nil
+                return nil
+            }
+            let t = min(1, CGFloat(tick - ending.start + 1) / 5)
+            let rate = t * t * (3 - 2 * t)
+            p = CGPoint(x:old.x + (ending.edge.x - old.x) * rate, y:old.y + (ending.edge.y - old.y) * rate)
+        } else if smooth {
+            if exit == nil, let old = previous, hypot(old.x-p.x,old.y-p.y)<CGFloat(width)*0.5 {
+                let rate = down ? 0.8 : 0.45
+                p = CGPoint(x:old.x+(p.x-old.x)*rate, y:old.y+(p.y-old.y)*rate)
+            }
+            exit = nil
+            previous = p
+            lastSlice = slice
         }
-        previous = p
         if tick % 3 == 0, let src = slice.pixels, CVPixelBufferLockBaseAddress(src,.readOnly) == kCVReturnSuccess {
             defer { CVPixelBufferUnlockBaseAddress(src,.readOnly) }
             if let raw = CVPixelBufferGetBaseAddress(src) {

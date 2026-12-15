@@ -53,7 +53,7 @@ internal sealed class Recording : IDisposable
     }
 
     public Recording(Target target, string path, bool voice, string? microphone, Func<PointI>? pointer = null,
-        bool demoBackground = false, bool smoothPointer = false)
+        bool demoBackground = false, bool smoothPointer = false, RecordingQuality quality = RecordingQuality.Standard)
     {
         this.target = target;
         this.pointer = pointer;
@@ -71,6 +71,7 @@ internal sealed class Recording : IDisposable
             w += padding * 2;
             h += padding * 2;
         }
+        else sources.Add(WindowsRecording.TimingTile(w));
         if (smoothPointer)
         {
             motion = new PointerMotion();
@@ -95,6 +96,7 @@ internal sealed class Recording : IDisposable
             OutputOptions = new OutputOptions
             {
                 RecorderMode = RecorderMode.Video,
+                SourceRect = new ScreenRect(0, 0, w, h),
                 OutputFrameSize = new ScreenSize(w, h),
                 IsVideoFramePreviewEnabled = true,
                 VideoFramePreviewSize = new ScreenSize(Math.Max(1, Math.Round(w * previewScale)), Math.Max(1, Math.Round(h * previewScale)))
@@ -106,7 +108,7 @@ internal sealed class Recording : IDisposable
                 IsFixedFramerate = true,
                 IsHardwareEncodingEnabled = true,
                 IsMp4FastStartEnabled = true,
-                Bitrate = Math.Clamp((int)(w * (double)h * 4), 2_000_000, 32_000_000),
+                Bitrate = quality.Bitrate(w, h),
                 Encoder = new H264VideoEncoder { EncoderProfile = H264Profile.High, BitrateMode = H264BitrateControlMode.CBR }
             },
             SnapshotOptions = new SnapshotOptions { SnapshotFormat = ImageFormat.PNG },
@@ -216,25 +218,36 @@ internal sealed class Recording : IDisposable
             Stop();
             return;
         }
+        if (frame.Width <= 0 || frame.Height <= 0)
+        {
+            if (motion != null) { lock (motion) motion.Reset(); }
+            else halo.Move(recorder, null, 0);
+            return;
+        }
+        double scale = Math.Min((double)(Output.Width - 2 * padding) / frame.Width, (double)(Output.Height - 2 * padding) / frame.Height);
+        PointI Map(int x, int y) => new((int)((x - frame.Left - frame.Width / 2d) * scale + Output.Width / 2d),
+                                       (int)((y - frame.Top - frame.Height / 2d) * scale + Output.Height / 2d));
+        var pixel = Map(point.X, point.Y);
+        if (motion != null)
+        {
+            lock (motion)
+            {
+                if (frame.Contains(point)) motion.Sample(pixel, Elapsed.TotalSeconds, button);
+                else
+                {
+                    var start = Map(frame.Left, frame.Top);
+                    var end = Map(frame.Right, frame.Bottom);
+                    motion.Leave(pixel, RectI.FromLTRB(start.X, start.Y, end.X, end.Y), Elapsed.TotalSeconds);
+                }
+            }
+            return;
+        }
         PointI? center = null;
         if (frame.Contains(point))
         {
-            double scale = Math.Min((double)(Output.Width - 2 * padding) / frame.Width, (double)(Output.Height - 2 * padding) / frame.Height);
-            var pixel = new PointI((int)((point.X - frame.Left - frame.Width / 2d) * scale + Output.Width / 2d),
-                                   (int)((point.Y - frame.Top - frame.Height / 2d) * scale + Output.Height / 2d));
-            if (motion != null)
-            {
-                lock (motion) motion.Sample(pixel, Elapsed.TotalSeconds, button);
-                return;
-            }
             // An injected point has no associated Windows cursor.
             var offset = pointer == null ? halo.NativeCenter() : PointI.Empty;
             center = new PointI(pixel.X + (int)Math.Round(offset.X * scale), pixel.Y + (int)Math.Round(offset.Y * scale));
-        }
-        else if (motion != null)
-        {
-            lock (motion) motion.Reset();
-            return;
         }
         halo.Move(recorder, center, button);
     }

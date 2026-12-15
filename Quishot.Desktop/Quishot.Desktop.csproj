@@ -21,6 +21,7 @@
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <PackageReference Include="ScreenRecorderLib" Version="7.0.1" />
     <Compile Include="../Quishot/WindowsFrame.cs" Link="Platforms/WindowsFrame.cs" />
+    <Compile Include="../Quishot/WindowsRecording.cs" Link="Platforms/WindowsRecording.cs" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
     <None Include="$(IntermediateOutputPath)libQuishotCapture.dylib" Link="libQuishotCapture.dylib"

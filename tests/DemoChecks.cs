@@ -72,6 +72,12 @@ internal static partial class Checks
         for (int i = 0; i < 60 && !Clipboard.ContainsFileDropList(); i++) await Task.Delay(100);
         Assert(Clipboard.ContainsFileDropList(), "Window demo saved to clipboard");
         var file = Clipboard.GetFileDropList()[0]!;
+        var confirmation = await WaitFor("Recording copied");
+        var play = FindButton(confirmation, "Play recording");
+        Assert(play != null && play.Current.IsEnabled && !play.Current.IsOffscreen &&
+            play.Current.BoundingRectangle.Width > 20, "The saved recording popup offers Play");
+        if (Environment.GetCommandLineArgs().Contains("--play"))
+            await ClickButton(confirmation, "Play recording");
         Probe(file, false);
         File.Copy(file, Path.Combine(Dir, "window-demo.mp4"), true);
         CheckGlide(file);

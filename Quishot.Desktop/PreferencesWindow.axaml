@@ -1,5 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="Quishot.Desktop.PreferencesWindow" Title="Quishot Preferences" Width="412" Height="544"
+        x:Class="Quishot.Desktop.PreferencesWindow" Title="Quishot Preferences" Width="412" Height="616"
         WindowStartupLocation="CenterScreen" WindowDecorations="None" CanResize="False"
         Background="Transparent" TransparencyLevelHint="Transparent" Icon="/Assets/Quishot.ico"
         Foreground="#F6F6F8" FontSize="13">
@@ -78,6 +78,13 @@
               </ComboBox.ItemTemplate>
             </ComboBox>
           </Grid>
+          <Grid ColumnDefinitions="*,Auto" Height="38">
+            <TextBlock Text="Video quality" VerticalAlignment="Center"/>
+            <Border Grid.Column="1" Background="#19191C" CornerRadius="10" Padding="3" BorderThickness="1" BorderBrush="#0EFFFFFF">
+              <StackPanel Name="Qualities" Orientation="Horizontal"/>
+            </Border>
+          </Grid>
+          <TextBlock Name="QualityHint" Classes="hint" Margin="0,3,0,6"/>
           <ToggleButton Name="Demo" Theme="{StaticResource CaptureSwitch}" Content="Demo background"/>
           <TextBlock Classes="hint" Text="Frame Window and App recordings on a soft gradient."/>
           <ToggleButton Name="Smooth" Theme="{StaticResource CaptureSwitch}" Content="Smooth pointer"/>

@@ -50,6 +50,7 @@ internal static partial class Checks
         bool played = false;
         var feedback = new Feedback("Recording copied", () => {}, () => {}, play: () => played = true);
         await ShowPanel(feedback);
+        await Proof(feedback, "recording-confirmation");
         Click(feedback, "Play recording");
         Assert(played, "Play recording");
         feedback.Close();

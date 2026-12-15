@@ -62,6 +62,7 @@ internal sealed class NativeMovie(MovieTarget target, string path, bool narratio
 
         var output = Recorder.GetOutputDimensionsForRecordingSources(sources).CombinedOutputSize;
         int width = (int)output.Width & ~1, height = (int)output.Height & ~1;
+        sources.Add(WindowsRecording.TimingTile(width));
         var audio = new AudioOptions { IsAudioEnabled = Narration, AudioSources = [] };
         if (Narration)
         {
@@ -75,11 +76,15 @@ internal sealed class NativeMovie(MovieTarget target, string path, bool narratio
         {
             AudioOptions = audio,
             SourceOptions = new SourceOptions { RecordingSources = sources },
-            OutputOptions = new OutputOptions { RecorderMode = RecorderMode.Video, OutputFrameSize = new ScreenSize(width, height) },
+            OutputOptions = new OutputOptions
+            {
+                RecorderMode = RecorderMode.Video, OutputFrameSize = new ScreenSize(width, height),
+                SourceRect = new ScreenRect(0, 0, width, height)
+            },
             VideoEncoderOptions = new VideoEncoderOptions
             {
                 Framerate = 30, IsFixedFramerate = true, IsHardwareEncodingEnabled = true, IsMp4FastStartEnabled = true,
-                Bitrate = Math.Clamp((int)(width * (double)height * 4), 2_000_000, 32_000_000),
+                Bitrate = Target.Quality.Bitrate(width, height),
                 Encoder = new H264VideoEncoder { EncoderProfile = H264Profile.High, BitrateMode = H264BitrateControlMode.CBR }
             },
             SnapshotOptions = new SnapshotOptions { SnapshotFormat = ImageFormat.PNG }

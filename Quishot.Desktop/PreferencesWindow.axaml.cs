@@ -61,6 +61,22 @@ internal sealed partial class PreferencesWindow : Window
         ToolTip.SetTip(Startup, background);
         AutomaticUpdates.IsChecked = prefs.AutomaticUpdates;
         AutomaticUpdates.IsCheckedChanged += (_, _) => { prefs.AutomaticUpdates = AutomaticUpdates.IsChecked == true; Save(); };
+        void RefreshQuality()
+        {
+            foreach (var button in Qualities.Children.OfType<Button>())
+                button.Classes.Set("selected", button.Tag is RecordingQuality level && level == prefs.Quality);
+            QualityHint.Text = prefs.Quality.Hint();
+        }
+        foreach (var level in Enum.GetValues<RecordingQuality>())
+        {
+            var button = new Button { Content = level.ToString(), Tag = level, Width = 82, FontSize = 12 };
+            button.Classes.Add("tab");
+            AutomationProperties.SetName(button, $"{level} video quality");
+            ToolTip.SetTip(button, level.Hint());
+            button.Click += (_, _) => { prefs.Quality = level; RefreshQuality(); Save(); };
+            Qualities.Children.Add(button);
+        }
+        RefreshQuality();
         Demo.IsChecked = prefs.Demo;
         Smooth.IsChecked = prefs.Smooth;
         Demo.IsCheckedChanged += (_, _) => { prefs.Demo = Demo.IsChecked == true; Save(); };

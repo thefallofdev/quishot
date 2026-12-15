@@ -31,7 +31,7 @@ internal sealed class NativeMovie(MovieTarget target, string path, bool narratio
         var rect = Target.Bounds;
         StartMovie(token, Path, (uint)Target.Display, (uint)(Target.Window?.Id ?? 0), Target.Window?.Pid ?? 0,
             rect.X, rect.Y, rect.Width, rect.Height, Narration ? 1 : 0, Target.InputId,
-            (Target.Demo ? 1 : 0) | (Target.Smooth ? 2 : 0),
+            (Target.Demo ? 1 : 0) | (Target.Smooth ? 2 : 0) | (Target.Quality.Multiplier() << 2),
             System.Text.Json.JsonSerializer.Serialize((Target.Tiles ?? []).Select(t => new long[]
             {
                 t.Display, t.Source.X, t.Source.Y, t.Source.Width, t.Source.Height, t.Destination.X,

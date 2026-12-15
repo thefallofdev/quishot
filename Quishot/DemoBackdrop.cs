@@ -16,7 +16,7 @@ internal static class DemoBackdrop
             CaptureFile.WriteAtomic(tile, stream => pixel.Save(stream, Drawing.Imaging.ImageFormat.Png));
         sources.Single().Position = new ScreenPoint(padding, padding);
         sources.Single().OutputSize = new ScreenSize(width, height);
-        sources.Add(new ImageRecordingSource(tile) { Position = new ScreenPoint(0, 0) });
+        sources.Add(WindowsRecording.TimingTile(0));
         sources.Add(new ImageRecordingSource(tile) { Position = new ScreenPoint(w - 2, h - 2) });
 
         var visual = new DrawingVisual();

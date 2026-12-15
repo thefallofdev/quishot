@@ -18,9 +18,11 @@ Quishot for Apple silicon Macs shares its Avalonia interface with a separate Win
 
 ### Record and mark moments
 
+Choose **Preferences → General → Recording → Video quality** before starting. **Standard** is the default. **High** targets twice the bitrate and **Maximum** targets four times the bitrate for more detail in motion and larger files. The capture dimensions and frame rate stay the same.
+
 1. Select **Record**, choose **Region**, **Window**, **App** or **Screen**, and turn on **Microphone** if you want narration. The microphone defaults to off. Choose an input in **Preferences → General** or keep the system default. Recordings exclude system audio. Allow microphone access on the first narrated recording.
 2. Press **Record**. Drag a region, select the window or choose a screen. A window recording follows the selected window when another window covers it. Region and screen recordings include anything visible in that area.
-3. Click **Mark a moment** during recording to save a PNG with its timestamp. Click **Stop** to finalize the MP4 and copy it as a file. Open the captures folder to find the video and, when marked, its numbered PNGs and local text summary.
+3. Click **Mark a moment** during recording to save a PNG with its timestamp. Click **Stop** to finalize the MP4 and copy it as a file. Click **Play** in the confirmation to open the recording in your default player. Open the captures folder to find the video and, when marked, its numbered PNGs and local text summary.
 4. **Export for agent** saves a ZIP and copies the file. Clear **Include video in ZIP** after marking a moment to export only the frames and timeline. This also leaves narration out of the ZIP. Review all files before sharing.
 
 On macOS, a contrast ring tracks the pointer. **Smooth pointer** eases the recorded arrow and **Demo background** frames an individual Window or App recording on a gradient. Both effects start off. Watch the microphone meter and the no-signal warning while narrating. A recording uses one H.264 video track and optional AAC narration. The capture area is scaled to fit 4096 × 2304 when necessary.

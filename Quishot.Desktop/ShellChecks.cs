@@ -137,6 +137,15 @@ internal sealed partial class MainWindow
         check(dialog.IsVisible && dialog.UpdateButton.Content?.ToString() == "You’re up to date",
             "Manual check confirms the current version inside Preferences");
         await Proof(dialog, "general");
+        check(prefs.Quality == RecordingQuality.Standard, "Standard recording quality by default");
+        foreach (var level in Enum.GetValues<RecordingQuality>())
+        {
+            var option = dialog.Qualities.Children.OfType<Button>().Single(b => Equals(b.Tag, level));
+            option.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            check(option.Classes.Contains("selected") && PreviewPreferences.Load(settingsRoot, out _).Quality == level &&
+                dialog.QualityHint.Text == level.Hint(), $"Selected and saved {level} quality");
+        }
+        await Proof(dialog, "quality");
         dialog.Target.SelectedItem = Scope.Window;
         await Proof(dialog, "window-target");
         if (OperatingSystem.IsMacOS())
@@ -186,7 +195,8 @@ internal sealed partial class MainWindow
         IncludeVideo.IsChecked = false;
         var loaded = PreviewPreferences.Load(settingsRoot, out var damaged);
         check(!damaged && loaded.Keys[BarAction.Quick] == combo && !loaded.SaveImages && !loaded.IncludeVideo &&
-            loaded.Demo && loaded.Smooth && !loaded.Microphone && loaded.Privacy && !loaded.Highlight && loaded.RecordScope == Scope.App,
+            loaded.Demo && loaded.Smooth && !loaded.Microphone && loaded.Privacy && !loaded.Highlight && loaded.RecordScope == Scope.App &&
+            loaded.Quality == RecordingQuality.Maximum,
             "Saved shortcuts, privacy, app, clipboard-only and export preferences");
         HidePanel();
         var token = keys.Registration(BarAction.Quick);

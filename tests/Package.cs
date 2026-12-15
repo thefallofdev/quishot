@@ -165,7 +165,7 @@ internal static partial class Checks
             await Drag(new PointI(canvas.X + 100, canvas.Y + 100), new PointI(canvas.X + 100, canvas.Y + 100)); Forms.Cursor.Position = center;
             if (workflows) { await ReviewChecks(fixture, center, prefs.Folder); return; }
             if (appPicker) { await AppPickerChecks(fixture, bar, center); return; }
-            if (popup) { await PopupChecks(center, prefs.Folder); return; }
+            if (popup) { await PopupChecks(bar, center, prefs.Folder); return; }
             if (pins) { await PinChecks(fixture, center, prefs.Folder); return; }
             await CheckDismissal(center);
             await Quick(1);
