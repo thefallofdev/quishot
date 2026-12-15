@@ -74,21 +74,26 @@ internal static class Raster
 
 internal sealed class DesktopPick : IDisposable
 {
-    private sealed record Surface(Screen Screen, nint Display, Bitmap Image, Candidate[]? Windows);
+    private sealed record Surface(Screen Screen, nint Display, Bitmap Image, Candidate[]? Windows)
+    {
+        internal PixelRect Bounds { get; } = Screen.Bounds;
+        internal double Scaling { get; } = Screen.Scaling;
+    }
     private readonly List<Surface> surfaces = [];
     private readonly List<Selection> overlays = [];
+    private readonly List<Window> backdrops = [];
     private readonly TaskCompletionSource<bool> completed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal FramePlan? Plan { get; private set; }
     internal Candidate? Window { get; private set; }
     internal nint Display { get; private set; }
     private bool list;
     private PixelRect? selectedRegion;
-    internal DisplayMap[] Maps => surfaces.Select(s => new DisplayMap(s.Display, s.Screen.Bounds, s.Image.PixelSize)).ToArray();
+    internal DisplayMap[] Maps => surfaces.Select(s => new DisplayMap(s.Display, s.Bounds, s.Image.PixelSize)).ToArray();
     internal Bitmap Compose() => Plan!.Compose(id => surfaces.First(s => s.Display == id).Image);
 
     public async Task Load(IEnumerable<Screen> screens, bool windows, bool testing)
     {
-        foreach (var screen in screens)
+        async Task<Surface> ReadScreen(Screen screen)
         {
             var id = PlatformCapture.DisplayAt(screen.Bounds.Center);
             if (id == 0) throw new IOException("The display configuration changed.");
@@ -101,10 +106,60 @@ internal sealed class DesktopPick : IDisposable
             {
                 var candidates = windows ? (await PlatformCapture.Windows(id, screen, frame.PixelSize))
                     .Where(w => testing ? w.Pid == Environment.ProcessId : w.Pid != Environment.ProcessId).ToArray() : null;
-                surfaces.Add(new Surface(screen, id, frame, candidates));
+                return new Surface(screen, id, frame, candidates);
             }
             catch { frame.Dispose(); throw; }
         }
+        if (OperatingSystem.IsMacOS() && !windows)
+        {
+            // A focus change can dismiss menus on any display. Finish all screens
+            // before activating a window and keep their original order for Repeat.
+            var pending = screens.Select(ReadScreen).ToArray();
+            try { surfaces.AddRange(await Task.WhenAll(pending)); }
+            catch
+            {
+                foreach (var task in pending)
+                    if (task.IsCompletedSuccessfully) task.Result.Image.Dispose();
+                throw;
+            }
+        }
+        else foreach (var screen in screens) surfaces.Add(await ReadScreen(screen));
+    }
+
+    internal void ValidateScreens(IReadOnlyList<Screen> screens)
+    {
+        if (screens.Count != surfaces.Count || surfaces.Any(s => !screens.Any(screen =>
+            screen.Bounds == s.Bounds && screen.Scaling == s.Scaling &&
+            PlatformCapture.DisplayAt(screen.Bounds.Center) == s.Display)))
+            throw new IOException("The display configuration changed.");
+    }
+
+#if !WINDOWS
+    internal void ShowBehindMenu(Action dismiss)
+    {
+        foreach (var surface in surfaces)
+        {
+            var window = new Window
+            {
+                Title = $"Quishot selection {(uint)surface.Display}",
+                WindowDecorations = WindowDecorations.None, CanResize = false,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Position = surface.Bounds.Position, Width = surface.Bounds.Width, Height = surface.Bounds.Height,
+                ShowActivated = false, ShowInTaskbar = false, Topmost = true,
+                Content = new Image { Source = surface.Image, Stretch = Stretch.Fill }
+            };
+            window.PointerPressed += (_, _) => dismiss();
+            backdrops.Add(window);
+            window.Show();
+            PlatformCapture.PresentPicker((uint)surface.Display);
+        }
+    }
+#endif
+
+    internal void HideBackdrops()
+    {
+        foreach (var window in backdrops) window.Close();
+        backdrops.Clear();
     }
 
     public void Complete(Selection origin, PixelRect? region, Candidate? target = null, bool showList = false)
@@ -197,6 +252,7 @@ internal sealed class DesktopPick : IDisposable
     }
     public void Dispose()
     {
+        HideBackdrops();
         foreach (var surface in surfaces) surface.Image.Dispose();
         surfaces.Clear();
         overlays.Clear();

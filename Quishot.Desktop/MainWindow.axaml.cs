@@ -152,7 +152,7 @@ internal sealed partial class MainWindow : Window
 
     private Task CaptureSelection() => CaptureSelection(null, false);
 
-    private async Task CaptureSelection(PixelPoint? pointer, bool repeat, bool textOnly = false)
+    private async Task CaptureSelection(PixelPoint? pointer, bool repeat, bool textOnly = false, DesktopPick? frozen = null)
     {
         if (movie != null) return;
         var screen = (pointer is { } point ? Screens.ScreenFromPoint(point) : Screens.ScreenFromWindow(this))
@@ -165,12 +165,12 @@ internal sealed partial class MainWindow : Window
         {
             // ScreenCaptureKit excludes Quishot at capture time, including the closing quick menu.
             if (!OperatingSystem.IsMacOS()) await Task.Delay(170);
-            using var desktop = new DesktopPick();
+            using var desktop = frozen ?? new DesktopPick();
             var direct = mode == Scope.Screen && (pointer != null || Screens.All.Count == 1);
             var screens = direct || checkingPattern ? new[] { screen } : Screens.All.ToArray();
             DisplayMap[] maps;
 #if !WINDOWS
-            if (mode == Scope.Region && !repeat && !checkingPattern)
+            if (video && mode == Scope.Region && !repeat && !checkingPattern)
             {
                 if (!await desktop.PickRegion(screens, textOnly)) return;
                 maps = desktop.Maps;
@@ -178,7 +178,10 @@ internal sealed partial class MainWindow : Window
             else
 #endif
             {
-                await desktop.Load(screens, mode is Scope.Window or Scope.App, checkingPattern);
+                // Load before Pick activates the overlay. Reuse the exact desktop
+                // shown under the quick menu, including popups that have since closed.
+                if (frozen == null) await desktop.Load(screens, mode is Scope.Window or Scope.App, checkingPattern);
+                else desktop.ValidateScreens(Screens.All);
                 maps = desktop.Maps;
                 if (repeat && (region == null || !maps.SequenceEqual(region.Value.Screens)))
                     throw new IOException("Capture a region first on the current displays.");

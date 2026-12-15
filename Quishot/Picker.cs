@@ -4,6 +4,46 @@ using static Quishot.UI;
 
 namespace Quishot;
 
+// A menu, its backdrop and the subsequent crop all use the same physical pixels.
+internal sealed class FrozenDesktop
+{
+    internal RectI Bounds { get; } = Forms.SystemInformation.VirtualScreen;
+    internal PointI Pointer { get; } = Forms.Cursor.Position;
+    internal BitmapSource Image { get; }
+    private readonly RectI[] monitors = Forms.Screen.AllScreens.Select(s => s.Bounds).ToArray();
+
+    internal FrozenDesktop() => Image = Native.Pixels(Bounds);
+
+    internal void Validate()
+    {
+        if (Bounds != Forms.SystemInformation.VirtualScreen ||
+            !monitors.SequenceEqual(Forms.Screen.AllScreens.Select(s => s.Bounds)))
+            throw new IOException("Displays changed. Select a new region.");
+    }
+
+    internal Window Backdrop()
+    {
+        var window = new Window
+        {
+            WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
+            Topmost = true, ShowActivated = false, Content = new Image { Source = Image, Stretch = Stretch.Fill }
+        };
+        window.SourceInitialized += (_, _) => Native.SetWindowPos(new WindowInteropHelper(window).Handle,
+            -1, Bounds.Left, Bounds.Top, Bounds.Width, Bounds.Height, 0x10);
+        return window;
+    }
+
+    internal BitmapSource Crop(RectI rect)
+    {
+        // A CroppedBitmap retains its entire source. Keep just the selected
+        // pixels when the screenshot outlives the picker or becomes a pin.
+        var crop = new CroppedBitmap(Image, new Int32Rect(rect.X - Bounds.X, rect.Y - Bounds.Y, rect.Width, rect.Height));
+        var bitmap = new WriteableBitmap(crop);
+        bitmap.Freeze();
+        return bitmap;
+    }
+}
+
 internal sealed class Picker : Window
 {
     private readonly RectI desktop = Forms.SystemInformation.VirtualScreen;
@@ -22,7 +62,8 @@ internal sealed class Picker : Window
     private bool PicksWindow => scope is Scope.Window or Scope.App;
     public bool AppListRequested { get; private set; }
     public Target? Chosen { get; private set; }
-    public BitmapSource Frozen { get; }
+    private readonly FrozenDesktop snapshot;
+    public BitmapSource Frozen => snapshot.Image;
 
     private static List<(Target, string)> VisibleWindows(Scope scope)
     {
@@ -33,7 +74,7 @@ internal sealed class Picker : Window
     }
 
     public Picker(Scope scope, bool textOnly = false, bool highlightWindows = true,
-        IReadOnlyList<(Target, string)>? candidates = null)
+        IReadOnlyList<(Target, string)>? candidates = null, FrozenDesktop? frozen = null)
     {
         this.scope = scope;
         this.textOnly = textOnly;
@@ -53,7 +94,7 @@ internal sealed class Picker : Window
             }
             else shade.Visibility = outline.Visibility = Visibility.Collapsed;
         }
-        Frozen = Native.Pixels(desktop);
+        snapshot = frozen ?? new FrozenDesktop();
         WindowStyle = WindowStyle.None;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
@@ -130,15 +171,7 @@ internal sealed class Picker : Window
         DialogResult = true;
     }
 
-    public BitmapSource Crop(RectI rect)
-    {
-        // A CroppedBitmap retains its entire source. Keep just the selected
-        // pixels when the screenshot outlives the picker or becomes a pin.
-        var crop = new CroppedBitmap(Frozen, new Int32Rect(rect.X - origin.X, rect.Y - origin.Y, rect.Width, rect.Height));
-        var bitmap = new WriteableBitmap(crop);
-        bitmap.Freeze();
-        return bitmap;
-    }
+    public BitmapSource Crop(RectI rect) => snapshot.Crop(rect);
 
     private void Update()
     {

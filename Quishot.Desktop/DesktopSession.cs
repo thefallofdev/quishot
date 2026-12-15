@@ -16,6 +16,7 @@ internal sealed partial class MainWindow
     private GlobalKeys? keys;
     private PreferencesWindow? preferences;
     private QuickPalette? palette;
+    private bool preparingQuick;
     private BarAction quickSelection = BarAction.Region;
     private (FramePlan Plan, DisplayMap[] Screens)? region;
     private bool hasMenu, quitting, syncing, systemConflict;
@@ -252,32 +253,59 @@ internal sealed partial class MainWindow
         Close();
     }
 
-    private void ToggleQuick()
+    private async Task ToggleQuick()
     {
         if (palette != null) { palette.Close(); return; }
         toast?.Close();
         var anchor = NativeShell.CursorPosition();
         var screen = Screens.ScreenFromPoint(anchor) ?? Screens.Primary;
         if (screen == null) return;
+        // The menu also serves recording controls and setup. Neither needs a screenshot.
+        using var frozen = OperatingSystem.IsMacOS() && movie == null && MacAccess.Allowed ? new DesktopPick() : null;
+        if (frozen != null)
+        {
+            preparingQuick = true;
+            try
+            {
+                await Run(async () =>
+                {
+                    await frozen.Load(Screens.All.ToArray(), false, false);
+                    frozen.ValidateScreens(Screens.All);
+                });
+                if (!preparingQuick || quitting || Notice.IsVisible) return;
+            }
+            finally { preparingQuick = false; }
+        }
         var popup = new QuickPalette(movie != null, prefs.RememberRegion, region != null, saved != null,
             quickSelection, keys!, last != null);
         palette = popup;
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         popup.Closed += (_, _) =>
         {
             palette = null;
-            if (popup.Selected is not { } action) return;
-            if (action is BarAction.Region or BarAction.Window or BarAction.App or BarAction.RecordApp or BarAction.Screen or
-                BarAction.RecordRegion or BarAction.RecordWindow or BarAction.RecordScreen) quickSelection = action;
-            Dispatcher.UIThread.Post(() => Dispatch(action, anchor));
+            frozen?.HideBackdrops();
+            closed.TrySetResult();
         };
+#if !WINDOWS
+        frozen?.ShowBehindMenu(popup.Close);
+#endif
         NativeShell.Activate();
         popup.Present(screen, anchor);
+        await closed.Task;
+        if (popup.Selected is not { } action || quitting) return;
+        if (action is BarAction.Region or BarAction.Window or BarAction.App or BarAction.RecordApp or BarAction.Screen or
+            BarAction.RecordRegion or BarAction.RecordWindow or BarAction.RecordScreen) quickSelection = action;
+        // Window/App require an isolated window image. Recording always uses live frames.
+        bool reuse = action is BarAction.Region or BarAction.Screen or BarAction.Text or BarAction.Repeat;
+        if (!reuse) frozen?.Dispose();
+        await Dispatch(action, anchor, reuse ? frozen : null);
     }
 
-    private void Dispatch(BarAction action) => Dispatch(action, NativeShell.CursorPosition());
+    private async void Dispatch(BarAction action) => await Dispatch(action, NativeShell.CursorPosition(), null);
 
-    private async void Dispatch(BarAction action, PixelPoint pointer)
+    private async Task Dispatch(BarAction action, PixelPoint pointer, DesktopPick? frozen)
     {
+        if (action == BarAction.Quick && preparingQuick) { preparingQuick = false; return; }
         if (quitting || busy) return;
         if (action == BarAction.Quit) { RequestQuit(); return; }
         if (preferences != null) { preferences.Activate(); return; }
@@ -286,7 +314,7 @@ internal sealed partial class MainWindow
             UpdateOnboarding();
             if (Welcome.IsVisible) { ShowPanel(); return; }
         }
-        if (action == BarAction.Quick) { ToggleQuick(); return; }
+        if (action == BarAction.Quick) { await ToggleQuick(); return; }
         palette?.Close();
         if (action == BarAction.Panel) { ShowPanel(); return; }
         if (action == BarAction.Files) { OpenFolder(null, new RoutedEventArgs()); return; }
@@ -321,6 +349,6 @@ internal sealed partial class MainWindow
         };
         Mode(action is BarAction.Record or BarAction.RecordRegion or BarAction.RecordWindow or BarAction.RecordApp or BarAction.RecordScreen);
         Select(target);
-        await Run(() => CaptureSelection(pointer, action == BarAction.Repeat, action == BarAction.Text));
+        await Run(() => CaptureSelection(pointer, action == BarAction.Repeat, action == BarAction.Text, frozen));
     }
 }

@@ -164,6 +164,9 @@ internal sealed partial class QuickPalette : Window
             Math.Clamp(y, area.Y, Math.Max(area.Y, area.Bottom - (int)Math.Ceiling(height * scale))));
         NativeMovie.Protect(this, true);
         Show();
+#if !WINDOWS
+        PlatformCapture.RaiseQuick();
+#endif
         Activate();
         Focus();
         Dispatcher.UIThread.Post(() => rows[index].Button.BringIntoView(), DispatcherPriority.Loaded);

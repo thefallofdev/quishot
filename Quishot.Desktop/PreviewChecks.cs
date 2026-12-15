@@ -52,6 +52,7 @@ internal sealed partial class MainWindow
                 var display = PlatformCapture.Display(this);
                 Check(display != 0, "Resolved active display");
                 if (checkMode == "--check-finish") await CheckFinish(screen, display, Log, Check);
+                else if (checkMode == "--check-freeze") await CheckFreeze(lifetime, output, Check);
                 else if (checkMode == "--check-speed")
                 {
                     settingsRoot = Path.Combine(output, "speed-settings");
@@ -62,8 +63,11 @@ internal sealed partial class MainWindow
                     HidePanel();
                     for (int i = 0; i < 6; i++)
                     {
-                        ToggleQuick();
-                        await Task.Delay(250);
+                        var opening = System.Diagnostics.Stopwatch.StartNew();
+                        var invocation = ToggleQuick();
+                        await WaitForPalette();
+                        Log($"Quick {i + 1}: visible {opening.ElapsedMilliseconds} ms");
+                        await Task.Delay(120);
                         var quick = palette ?? throw new IOException("Quick menu missing");
                         var watch = System.Diagnostics.Stopwatch.StartNew();
                         quick.AcceptCurrent();
@@ -83,6 +87,7 @@ internal sealed partial class MainWindow
                         Log($"Region {i + 1}: visible {shown} ms, next animation frame {next} ms, frozen {watch.ElapsedMilliseconds} ms");
                         await Task.Delay(120);
                         picker.Close();
+                        await invocation;
                         await Task.Delay(200);
                     }
                     Check(!Directory.Exists(folder), "Cancelled before saving");

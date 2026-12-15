@@ -51,6 +51,8 @@ On Windows, press **Ctrl + Shift + 3**, scroll to an action and **left-click**. 
 
 Choose **Region** to drag a selection or **Screen** for the display under the pointer. **Repeat last region** takes a fresh screenshot of the same area until you quit or change displays.
 
+To capture an open menu or tooltip, press the quick menu shortcut while it’s visible, then choose **Region** or **Screen** under Screenshot. Quishot takes a temporary snapshot before opening the menu. Direct Region and Screen shortcuts also capture before taking focus. **Esc** discards the snapshot. Recordings stay live.
+
 **Window** and **[App](docs/screenshots/app-hover.png)** highlight the window under your pointer. Click to capture it. In **App**, press **Tab** to [choose from a list](docs/screenshots/apps.png), including windows behind other apps. Turn off **Settings → Capture → Highlight windows** to open the App list directly. Window always uses point-and-click selection.
 
 - **Screenshots** copy immediately. Click the **pencil** on the confirmation or choose **Edit last screenshot** in the quick menu after the popup disappears. Enable **Edit after capture** to edit every time. Left-drag an arrow or right-drag a box. **Auto** picks a contrasting color for each annotation. Choose a color to keep it across tools and screenshots. Cover stays black. **Enter** updates the clipboard and the original PNG if available. **Esc** cancels the edit. The original may remain in clipboard history.

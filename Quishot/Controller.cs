@@ -204,7 +204,7 @@ internal sealed class Controller : IDisposable
         finally { busy = exporting = false; if (quitting) Application.Current.Shutdown(); }
     }
 
-    private void Repeat()
+    private void Repeat(FrozenDesktop? frozen = null)
     {
         if (!prefs.RememberRegion) { Notice("Enable Remember last region in Settings."); return; }
         if (region is not { } previous) { Notice("Take a region screenshot first."); return; }
@@ -214,7 +214,7 @@ internal sealed class Controller : IDisposable
             Notice("Displays changed. Select a new region.");
             return;
         }
-        Begin(Scope.Region, false, true, repeat: previous.Bounds);
+        Begin(Scope.Region, false, true, repeat: previous.Bounds, frozen: frozen);
     }
 
     private void Handle(Command command)
@@ -260,9 +260,28 @@ internal sealed class Controller : IDisposable
         var actions = QuickMenu.Actions(active, prefs.RememberRegion);
         var quick = new QuickMenu(actions, active || lastChoice == null ? 0 : actions.IndexOf(lastChoice));
         menu = quick;
+        FrozenDesktop? frozen = null;
+        Window? backdrop = null;
         Choice? choice;
-        try { choice = quick.Pick(); }
-        finally { menu = null; }
+        try
+        {
+            if (!active)
+            {
+                foreach (var pin in pins) pin.Hide();
+                Native.DwmFlush();
+                frozen = new FrozenDesktop();
+                backdrop = frozen.Backdrop();
+                backdrop.Show();
+            }
+            choice = quick.Pick();
+        }
+        catch (Exception e) { Error(e); return; }
+        finally
+        {
+            menu = null;
+            backdrop?.Close();
+            if (!active && !quitting) foreach (var pin in pins) pin.Show();
+        }
         if (choice == null) return;
         // One-off utilities leave the last capture choice selected.
         if (choice == QuickMenu.SettingsItem) { Options(restoreBar); return; }
@@ -273,10 +292,12 @@ internal sealed class Controller : IDisposable
             if (choice.Icon == "mark") Mark();
             else recording?.Stop();
         }
+        else if (choice.Action == Command.Repeat) Repeat(frozen);
+        else if (choice.Action == Command.Text) Begin(Scope.Region, false, true, textOnly: true, frozen: frozen);
         else if (choice.Action is Command action) Handle(action);
         else if (choice.Scope is Scope scope)
         {
-            Begin(scope, choice.Record, true);
+            Begin(scope, choice.Record, true, frozen: !choice.Record && scope is Scope.Region or Scope.Screen ? frozen : null);
         }
         else Open();
     }
@@ -299,20 +320,25 @@ internal sealed class Controller : IDisposable
         finally { menu = null; }
     }
 
-    private async void Begin(Scope scope, bool video, bool immediateScreen, bool textOnly = false, RectI? repeat = null)
+    private async void Begin(Scope scope, bool video, bool immediateScreen, bool textOnly = false, RectI? repeat = null,
+        FrozenDesktop? frozen = null)
     {
         if (busy || recording != null || quitting) return;
         busy = true;
         toast?.Close();
         bar.Hide();
-        var pointer = Forms.Cursor.Position;
+        var pointer = frozen?.Pointer ?? Forms.Cursor.Position;
         try
         {
             // Also hide pins during capture on machines where Windows can't
             // exclude a transparent window from screen grabs.
             foreach (var pin in pins) pin.Hide();
-            await Dispatcher.Yield(DispatcherPriority.Background);
-            Native.DwmFlush();
+            if (frozen == null)
+            {
+                await Dispatcher.Yield(DispatcherPriority.Background);
+                Native.DwmFlush();
+            }
+            else frozen.Validate();
             Target target;
             BitmapSource? bitmap = null;
             if (repeat is RectI bounds) target = new Target(Scope.Region, bounds);
@@ -331,7 +357,7 @@ internal sealed class Controller : IDisposable
                 target = Target.Monitor(pointer);
             else
             {
-                var picker = new Picker(scope, textOnly, prefs.HighlightWindows);
+                var picker = new Picker(scope, textOnly, prefs.HighlightWindows, frozen: frozen);
                 if (picker.ShowDialog() != true || picker.Chosen == null) return;
                 target = picker.Chosen;
                 if (!video && target.Handle == 0) bitmap = picker.Crop(target.Bounds);
@@ -345,7 +371,8 @@ internal sealed class Controller : IDisposable
             }
             else
             {
-                bitmap ??= target.Handle == 0 ? Native.Pixels(target.Bounds) : await WindowShot.Take(target);
+                bitmap ??= target.Handle == 0 ? frozen?.Crop(target.Bounds) ?? Native.Pixels(target.Bounds) : await WindowShot.Take(target);
+                frozen = null;
                 var displays = scope == Scope.Region && !textOnly ? Displays : null;
                 // Before confirmation the unredacted bitmap stays in memory only.
                 // OCR uses the same review gate, even when invoked by shortcut.

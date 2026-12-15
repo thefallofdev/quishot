@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.7.3</Version>
+    <Version>0.7.4</Version>
     <TargetFramework>net10.0</TargetFramework>
     <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows10.0.19041.0</TargetFramework>
     <Platform Condition="$([MSBuild]::IsOSPlatform('Windows'))">x64</Platform>

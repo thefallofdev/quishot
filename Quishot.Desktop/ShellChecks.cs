@@ -9,6 +9,12 @@ namespace Quishot.Desktop;
 
 internal sealed partial class MainWindow
 {
+    private async Task WaitForPalette()
+    {
+        for (int i = 0; i < 500 && palette?.IsVisible != true; i++) await Task.Delay(10);
+        if (palette?.IsVisible != true) throw new IOException("Quick menu did not open. " + Notice.Text);
+    }
+
     private async Task CheckShell(string output, Action<bool, string> check)
     {
         settingsRoot = Path.Combine(output, "settings");
@@ -109,7 +115,7 @@ internal sealed partial class MainWindow
             check(activeDefault != 0 && !SetupGuide.IsVisible && !IsVisible,
                 "Automatic retry acquired Shift+Command+3 with capture bar hidden");
             check(shell.InvokeKey(activeDefault), "Delivered native press and release to the Shift+Command+3 registration");
-            await Task.Delay(420);
+            await WaitForPalette();
             check(palette?.IsVisible == true && !IsVisible, "Mac default opens the quick menu in the background");
             await Proof(palette!, "default-quick");
             palette!.Close();
@@ -121,7 +127,8 @@ internal sealed partial class MainWindow
         {
             await Task.Delay(700);
             check(shell.InvokeKey(keys.Registration(BarAction.Quick)), "Mac default with capture bar open");
-            await Task.Delay(650);
+            await WaitForPalette();
+            await Task.Delay(250);
             check(palette?.IsVisible == true, "Quick menu stayed open with the capture bar present");
             palette!.Close();
         }
@@ -201,7 +208,7 @@ internal sealed partial class MainWindow
         HidePanel();
         var token = keys.Registration(BarAction.Quick);
         check(shell.InvokeKey(token), "Dispatched OS hotkey event with panel hidden");
-        await Task.Delay(400);
+        await WaitForPalette();
         var popup = palette ?? throw new InvalidOperationException("Quick menu did not open");
         await Proof(popup, "quick");
         var area = popup.Screens.ScreenFromWindow(popup)!.WorkingArea;
@@ -212,7 +219,7 @@ internal sealed partial class MainWindow
         popup.Close();
         check(palette == null && !IsVisible, "Quick dismissal leaves the panel hidden");
         check(shell.InvokeKey(token), "Reopened quick menu from the same registration");
-        await Task.Delay(320);
+        await WaitForPalette();
         popup = palette ?? throw new InvalidOperationException("Quick menu did not reopen");
         popup.Step(-1);
         popup.Step(-1);
@@ -220,7 +227,19 @@ internal sealed partial class MainWindow
         popup.AcceptCurrent();
         await Task.Delay(320);
         check(popup.Selected == BarAction.Panel && IsVisible, "Navigate past disabled rows and open the capture bar");
-        HidePanel();
+        foreach (var visible in new[] { true, false })
+        {
+            if (!visible) HidePanel();
+            check(IsVisible == visible && shell.InvokeKey(token), $"Open quick menu with bar visible={visible}");
+            await WaitForPalette();
+            palette!.Step(-1);
+            palette.AcceptCurrent();
+            for (int i = 0; i < 100 && preferences == null; i++) await Task.Delay(20);
+            check(preferences?.IsVisible == true && !IsVisible, "Quick menu opens Preferences without the bar");
+            preferences!.Close();
+            await Task.Delay(150);
+            check(IsVisible == visible, $"Closing quick menu Preferences restores bar visible={visible}");
+        }
         keys.Suspend();
         keys.Receive(token);
         await Task.Delay(100);

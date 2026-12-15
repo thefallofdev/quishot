@@ -21,6 +21,8 @@ internal static class PlatformCapture
     public static nint DisplayAt(PixelPoint point) => At(point.X, point.Y);
     [DllImport(Library, EntryPoint = "quishot_present_picker")]
     internal static extern void PresentPicker(uint display);
+    [DllImport(Library, EntryPoint = "quishot_raise_quick")]
+    internal static extern void RaiseQuick();
     [DllImport(Library, EntryPoint = "quishot_capture")]
     private static extern void Capture(uint display, uint window, int pid, nint context, Receive callback);
     [DllImport(Library, EntryPoint = "quishot_windows")]

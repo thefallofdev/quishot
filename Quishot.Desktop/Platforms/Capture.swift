@@ -31,6 +31,14 @@ public func presentPicker(_ display: UInt32) {
     window.setFrame(screen.frame, display: true)
 }
 
+@_cdecl("quishot_raise_quick")
+public func raiseQuick() {
+    // The full-display backdrops cover the menu bar, above ordinary floating windows.
+    guard let menu = NSApp.windows.first(where: { $0.title == "Quick capture" && $0.isVisible }) else { return }
+    menu.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+    menu.orderFront(nil)
+}
+
 public typealias Receive = @convention(c) (Int, UnsafeRawPointer?, Int32, Int32) -> Void
 
 private func send(_ bytes: Data, _ context: Int, _ receive: Receive) {

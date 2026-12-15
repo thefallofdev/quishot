@@ -24,7 +24,7 @@ internal static partial class Checks
         await Task.Delay(160);
     }
 
-    private static async Task PopupChecks(nint bar, PointI center, string folder)
+    private static async Task PopupChecks(Window fixture, nint bar, PointI center, string folder)
     {
         async Task Focus()
         {
@@ -44,6 +44,58 @@ internal static partial class Checks
             KeyPress(0x34);
             await WaitFor("Select Region");
             await Drag(new PointI(center.X - 220, center.Y - 130), new PointI(center.X + 220, center.Y + 130));
+        }
+        async Task<nint> TransientRegion(bool quick)
+        {
+            await Focus();
+            var grid = (System.Windows.Controls.Grid)fixture.Content;
+            var bubble = new System.Windows.Controls.Border
+            {
+                Width = 320, Height = 136, Background = System.Windows.Media.Brushes.MidnightBlue,
+                CornerRadius = new CornerRadius(12),
+                Child = new System.Windows.Controls.TextBlock
+                {
+                    Text = "Closes on focus loss", FontSize = 20, Foreground = System.Windows.Media.Brushes.White,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            grid.Children.Add(bubble);
+            void Dismiss(object? sender, EventArgs e) => grid.Children.Remove(bubble);
+            fixture.Deactivated += Dismiss;
+            try
+            {
+                await Task.Delay(180);
+                var area = new RectI(center.X - 220, center.Y - 130, 440, 260);
+                var before = Native.Pixels(area);
+                if (quick)
+                {
+                    // Leave the popup clear of the menu and sample the displayed backdrop too.
+                    Forms.Cursor.Position = new PointI(center.X - 360, center.Y);
+                    KeyPress(0x33);
+                    await WaitFor("Quick capture");
+                    var visible = Native.Pixels(new RectI(center.X - 120, center.Y - 40, 240, 80));
+                    var expected = new System.Windows.Media.Imaging.CroppedBitmap(before, new Int32Rect(100, 90, 240, 80));
+                    Assert(!grid.Children.Contains(bubble) && CountChanges(expected, visible, 0, 240) == 0,
+                        "Quick menu keeps the popup visible behind it after deactivation");
+                    KeyPress(13, false);
+                }
+                else KeyPress(0x34);
+                await WaitFor("Select Region");
+                Assert(!grid.Children.Contains(bubble), "The real focus change dismissed the source popup");
+                await Drag(area.Location, new PointI(area.Right, area.Bottom));
+                var toast = await WaitFor("Screenshot copied");
+                var captured = Clipboard.GetImage()!;
+                Assert(captured.PixelWidth == 440 && captured.PixelHeight == 260 &&
+                    CountChanges(before, captured, 0, 440) == 0,
+                    (quick ? "Quick menu" : "Direct region") + " preserves every pixel of the dismissed popup");
+                File.WriteAllBytes(Path.Combine(Dir, quick ? "quick-popup.png" : "direct-popup.png"), Capture.Png(captured));
+                return toast;
+            }
+            finally
+            {
+                fixture.Deactivated -= Dismiss;
+                grid.Children.Remove(bubble);
+            }
         }
         async Task Annotate(nint editor, bool right = false)
         {
@@ -80,8 +132,7 @@ internal static partial class Checks
         await ClickButton(settings, "Done");
         Assert(!child.HasExited && !Native.IsWindowVisible(settings) && !Native.IsWindowVisible(bar),
             "Closing Settings from the quick menu leaves the capture bar hidden");
-        await Region();
-        var popup = await WaitFor("Screenshot copied");
+        var popup = await TransientRegion(true);
         var original = Clipboard.GetImage()!;
         var file = Directory.GetFiles(folder).Single();
         Assert(original.PixelWidth == 440 && CountChanges(original, Capture.LoadImage(file), 0, 440) == 0,
@@ -108,8 +159,7 @@ internal static partial class Checks
         await ClickButton(settings, "Save screenshots on");
         await ClickButton(settings, "Done");
         Assert(!Settings.Load().SaveScreenshots, "Clipboard-only setting persisted");
-        await Region();
-        popup = await WaitFor("Screenshot copied");
+        popup = await TransientRegion(false);
         Assert(FindButton(popup, "Open captures") == null && FindButton(popup, "Copy the path and any marked moments") == null &&
             FindButton(popup, "Copy text from this screenshot") != null, "Clipboard-only confirmation keeps OCR and omits file actions");
         await ClickButton(popup, "Edit screenshot");

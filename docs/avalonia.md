@@ -39,6 +39,8 @@ To keep Apple's shortcut, click **Change shortcut** and assign a different combi
 
 The quick menu opens near the pointer. Use the mouse, scroll wheel or arrow keys to select an action. Enter confirms and Esc cancels. **Repeat last region** uses the last confirmed region in this session until the display configuration changes.
 
+On Mac, open a site information popup in your browser, press **⇧⌘3**, then choose **Region**. The image behind the quick menu should still show the popup. Region, Screen, Copy text and Repeat last region use the snapshot taken before the menu opened. Window and App capture an individual window separately. Selecting a recording discards the snapshot and starts a live capture.
+
 Use the gear on the capture bar to open **Preferences**. **General** includes the save folder, login option and recording choices. **Capture** controls saving, region reuse, review, highlighting and video in exports. **Shortcuts** edits global keys. Open at login is opt-in.
 
 ### Updates
@@ -76,6 +78,8 @@ During setup, grant Quishot access in **System Settings → Privacy & Security �
 The desktop workflow builds both packages and tests the shared library on pull requests, main and version tags. It does not publish either package. The original Windows workflow still checks the installer. The following checks require a logged-in desktop.
 
 - `--check-preview` renders the control panel and briefly opens a blank picker to check its screen alignment.
+- `--check-freeze` on a Mac opens an independent native popup that closes on focus loss. It compares the captured pixels for direct and quick menu Region and Screen, checks the visible menu backdrop and cancels privacy review without publishing a capture. After building the app, run `xcrun swiftc tools/PopupSource.swift -o artifacts/PopupSource` and then `open -nW --env "QUISHOT_TEST_POPUP=$PWD/artifacts/PopupSource" artifacts/Quishot.app --args --check-freeze`. Keep the display unobstructed and the pointer on the test display.
+- `--check-speed` times opening the quick menu and switching to Region, cancels six selections and checks fast drags on the Mac recording picker.
 - `--check-shell` exercises the native menu, reopening the hidden panel, shortcut conflicts and changes, quick menu navigation and saved settings. It registers a temporary shortcut and stores isolated settings and screenshots. On Mac, when ⇧⌘3 is free, it reserves and releases that combination, waits for Quishot to acquire it, and sends a press and release to the app's own handler. No keystrokes go to other apps. It leaves system shortcuts and login items alone. Quit any other preview first so the test can check the default binding.
 - `--check-layout` renders the screenshot, recording, live controls, export and update states at 100%, 125%, 150% and 200%. It checks for clipped labels, a 414 × 220 screenshot panel and a 414 × 258 Mac recording panel, and centered text and icons using rendered pixels. It also checks that the active recording strip is 237 ? 54 without a microphone and 350 ? 54 with narration. The switches use test values only. No microphone or clipboard access is needed.
 - `--check-layout-native` adds a direct capture of the preview’s own window in each base state. Use the packaged app on each platform. On macOS this needs screen recording permission. Compare `photo-native.png` and `record-native.png` with the Windows reference in `artifacts/proof` from the WPF `--ui` check. Check the tab and action rows even when a font or theme change leaves the outer dimensions unchanged.

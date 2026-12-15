@@ -38,7 +38,7 @@ internal sealed class App : Application
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
             var window = new MainWindow();
             desktop.MainWindow = window;
-            if (desktop.Args is ["--check-finish" or "--check-speed" or "--check-preview" or "--check-live" or "--check-video" or "--check-mic" or
+            if (desktop.Args is ["--check-finish" or "--check-speed" or "--check-freeze" or "--check-preview" or "--check-live" or "--check-video" or "--check-mic" or
                 "--check-updates" or "--check-layout" or "--check-layout-native" or "--check-shell" or "--check-features" or "--check-effects"])
                 window.RunChecks(desktop, desktop.Args[0]);
             else
