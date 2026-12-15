@@ -11,7 +11,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Quishot.ico</ApplicationIcon>
     <AssemblyName>Quishot</AssemblyName>
-    <Version>0.7.1</Version>
+    <Version>0.7.2</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Quishot.Core/Quishot.Core.csproj" />
