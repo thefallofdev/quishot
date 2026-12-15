@@ -10,6 +10,12 @@ internal sealed partial class Confirmation : Window
         InitializeComponent();
         Message.Text = message;
         Check.IsVisible = shot || saved;
+        if (shot || saved)
+        {
+            Message.FontSize = 14;
+            Message.FontWeight = Avalonia.Media.FontWeight.Normal;
+            Message.Margin = new Thickness(6, 0, 4, 4);
+        }
         Message.MaxWidth = saved ? 173 : shot ? 150 : 270;
         Edit.IsVisible = Pin.IsVisible = Text.IsVisible = shot;
         Details.IsVisible = Files.IsVisible = saved;

@@ -2,13 +2,26 @@
  x:Class="Quishot.Desktop.Confirmation" Title="Quishot" Background="Transparent" TransparencyLevelHint="Transparent"
  WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False" SizeToContent="Height" Width="468" MinHeight="62"
  Topmost="True" ShowActivated="False" ShowInTaskbar="False" Foreground="#F6F6F8" FontSize="13">
- <Window.Styles><StyleInclude Source="/PanelTheme.axaml"/></Window.Styles>
+ <Window.Styles>
+  <StyleInclude Source="/PanelTheme.axaml"/>
+  <Style Selector="Button.popupAction">
+   <Setter Property="Height" Value="32"/>
+   <Setter Property="VerticalAlignment" Value="Center"/>
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="FontWeight" Value="Normal"/>
+   <Setter Property="Foreground" Value="#F4F4F7"/>
+   <Setter Property="Background" Value="#414146"/>
+   <Setter Property="BorderBrush" Value="#10FFFFFF"/>
+   <Setter Property="CornerRadius" Value="8"/>
+   <Setter Property="Padding" Value="11,0,11,4"/>
+  </Style>
+ </Window.Styles>
  <Border Classes="panel" Padding="13,11,9,11" CornerRadius="16">
   <Grid ColumnDefinitions="*,Auto">
-   <StackPanel Orientation="Horizontal" Spacing="0">
+   <Grid ColumnDefinitions="Auto,*">
    <Path Name="Check" Data="M4 12 L10 18 L20 6" Stroke="#CABEFF" StrokeThickness="1.6" Height="24" Width="24" VerticalAlignment="Center"/>
-   <TextBlock Name="Message" FontWeight="Medium" VerticalAlignment="Center" Margin="6,0,8,0" MaxWidth="173" TextWrapping="Wrap"/>
-   </StackPanel>
+   <TextBlock Name="Message" Grid.Column="1" FontWeight="Medium" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,8,0" MaxWidth="173" TextWrapping="Wrap"/>
+   </Grid>
    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="0">
    <Button Name="Edit" Classes="glyph" ToolTip.Tip="Edit screenshot" AutomationProperties.Name="Edit screenshot">
     <Viewbox><Path Data="M3 21L4 16L17 3L21 7L8 20Z M14 6L18 10"/></Viewbox>
@@ -16,8 +29,8 @@
    <Button Name="Pin" Classes="glyph" ToolTip.Tip="Pin screenshot" AutomationProperties.Name="Pin screenshot">
     <Viewbox><Path Data="M14 3L21 10L17 11L13 15L12 20L4 12L9 11L13 7Z M8 16L3 21"/></Viewbox>
    </Button>
-   <Button Name="Text" Classes="primary" Height="32" VerticalAlignment="Center" Content="Copy text"/>
-   <Button Name="Details" Classes="primary" Height="32" VerticalAlignment="Center" Margin="5,0,0,0" Content="For agent"/>
+   <Button Name="Text" Classes="popupAction" Content="Copy text"/>
+   <Button Name="Details" Classes="popupAction" Margin="6,0,0,0" Content="For agent"/>
    <Button Name="Play" Classes="glyph" ToolTip.Tip="Play recording" AutomationProperties.Name="Play recording">
     <Viewbox><Path Data="M7 4 L20 12 L7 20 Z"/></Viewbox>
    </Button>

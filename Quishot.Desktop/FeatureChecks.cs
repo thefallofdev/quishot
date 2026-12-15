@@ -155,7 +155,26 @@ internal sealed partial class MainWindow
         check(pins.Count == 0, "All pins released");
         Notify("Screenshot copied", true, true);
         await Proof(toast!, "confirmation");
+        foreach (var button in new[] { toast!.Text, toast.Details })
+            check(button.IsVisible && button.Background is ISolidColorBrush fill && fill.Color == Color.FromRgb(65,65,70) &&
+                button.Foreground is ISolidColorBrush foreground && foreground.Color.R > 235 && button.FontSize == 14 &&
+                button.Padding == new Thickness(11,0,11,4) && button.Bounds.Height == 32,
+                $"{button.Content} uses the charcoal popup style");
         toast!.Close();
+        foreach (var action in new[] { BarAction.Text, BarAction.Brief })
+        {
+            BarAction? selected = null;
+            var popup = new Confirmation("Screenshot copied", true, action == BarAction.Brief, value => selected = value);
+            popup.Present();
+            if (action == BarAction.Text)
+            {
+                await Proof(popup, "clipboard");
+                check(!popup.Details.IsVisible, "Clipboard-only popup hides For agent");
+            }
+            var button = action == BarAction.Text ? popup.Text : popup.Details;
+            button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            check(selected == action && !popup.IsVisible, $"{button.Content} dispatches and dismisses confirmation");
+        }
         bool played = false;
         Notify("Recording copied", fileActions: true, playback: () => played = true);
         await Proof(toast!, "video");

@@ -39,14 +39,24 @@ internal static partial class Checks
         Click(editor, "Choose a contrasting");
         Assert(Settings.Load().AnnotationColor == null, "Remember Auto");
         editor.Close();
-        var screenshot = new Feedback("Screenshot copied", () => {}, () => {}, () => {}, () => {}, () => {});
+        bool copied = false, details = false;
+        var screenshot = new Feedback("Screenshot copied", () => details = true, () => {}, () => copied = true, () => {}, () => {});
         await ShowPanel(screenshot);
+        await Proof(screenshot, "option-b-screenshot");
         var actions = Descendants(screenshot).OfType<Button>().Where(b => b.Content is "Copy text" or "For agent").ToArray();
         Assert(actions.Length == 2 && actions.All(b => b.Background is SolidColorBrush fill &&
-            fill.Color.R > 235 && b.Foreground is SolidColorBrush text && text.Color.R < 50 &&
+            fill.Color == Color.FromRgb(65,65,70) && b.Foreground is SolidColorBrush text && text.Color.R > 235 &&
+            b.FontSize == 14 && b.FontWeight == FontWeights.Normal && b.Padding == new Thickness(11,0,11,3) &&
             b.ActualHeight == 32 && b.TranslatePoint(new Point(b.ActualWidth, 0), screenshot).X <= screenshot.ActualWidth),
-            "Copy text and For agent use matching white buttons");
+            "Copy text and For agent use matching charcoal buttons");
+        Click(screenshot, "Copy text");
+        Click(screenshot, "Copy the path");
+        Assert(copied && details, "Both popup actions dispatch");
         screenshot.Close();
+        var clipboard = new Feedback("Screenshot copied", copyText: () => {}, edit: () => {}, pin: () => {});
+        await ShowPanel(clipboard);
+        await Proof(clipboard, "option-b-clipboard");
+        clipboard.Close();
         bool played = false;
         var feedback = new Feedback("Recording copied", () => {}, () => {}, play: () => played = true);
         await ShowPanel(feedback);

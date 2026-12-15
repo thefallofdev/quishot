@@ -8,6 +8,7 @@
     <SolidColorBrush x:Key="Accent" Color="#C7B9FF"/>
     <SolidColorBrush x:Key="Hairline" Color="#19FFFFFF"/>
     <SolidColorBrush x:Key="Field" Color="#19191C"/>
+    <CornerRadius x:Key="ButtonRadius">9</CornerRadius>
     <Style TargetType="ToolTip">
       <Setter Property="Foreground" Value="{StaticResource Paper}"/>
       <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI"/>
@@ -48,9 +49,9 @@
         <Setter.Value><ControlTemplate TargetType="Button">
           <Border Background="Transparent">
             <Grid>
-              <Border x:Name="base" CornerRadius="9" Background="{TemplateBinding Background}"
+              <Border x:Name="base" CornerRadius="{DynamicResource ButtonRadius}" Background="{TemplateBinding Background}"
                       BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
-              <Border x:Name="hover" CornerRadius="9" Background="#16FFFFFF" Opacity="0"/>
+              <Border x:Name="hover" CornerRadius="{DynamicResource ButtonRadius}" Background="#16FFFFFF" Opacity="0"/>
               <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"
                                 RecognizesAccessKey="True" SnapsToDevicePixels="True"/>
             </Grid>

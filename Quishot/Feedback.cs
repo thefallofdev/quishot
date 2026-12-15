@@ -9,7 +9,11 @@ internal sealed class Feedback : PanelWindow
     {
         ShowActivated = false;
         SourceInitialized += (_, _) => Native.SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, 0x11);
-        var label = Label(text, 13, White, true);
+        bool capture = copy != null || copyText != null;
+        var label = Label(text, capture ? 14 : 13, White, !capture);
+        if (capture) label.LineHeight = 18;
+        label.Margin = new Thickness(10, 0, 4, capture ? 3 : 0);
+        label.HorizontalAlignment = HorizontalAlignment.Left;
         label.MaxWidth = copy == null ? 270 : 173;
         label.TextWrapping = TextWrapping.Wrap;
         label.MaxHeight = 40;
@@ -18,25 +22,29 @@ internal sealed class Feedback : PanelWindow
         if (pin != null) actions.Children.Add(IconButton("pin", "Pin screenshot", pin));
         static Button PopupAction(string text, string title, Action click)
         {
-            var button = Button(text, title, click, primary: true);
-            button.Padding = new Thickness(6, 3, 6, 3);
+            var button = Button(text, title, click);
+            button.Resources["ButtonRadius"] = new CornerRadius(8);
+            button.Background = Color("#414146");
+            button.BorderBrush = Color("#10FFFFFF");
+            button.Foreground = Color("#F4F4F7");
+            button.FontWeight = FontWeights.Normal;
+            button.FontSize = 14;
+            TextBlock.SetLineHeight(button, 18);
+            // Center the visible letters, accounting for the font's ascent.
+            button.Padding = new Thickness(11, 0, 11, 3);
             button.Height = 32;
             return button;
         }
-        if (copyText != null)
-        {
-            actions.Children.Add(PopupAction("Copy text", "Copy text from this screenshot", copyText));
-            actions.Children.Add(Gap(5));
-        }
+        if (copyText != null) actions.Children.Add(PopupAction("Copy text", "Copy text from this screenshot", copyText));
+        if (copyText != null && copy != null) actions.Children.Add(Gap(6));
         if (copy != null)
-        {
             actions.Children.Add(PopupAction("For agent", "Copy the path and any marked moments", copy));
-        }
         if (play != null) actions.Children.Add(IconButton("play", "Play recording", play));
         if (folder != null) actions.Children.Add(IconButton("folder", "Open captures", folder));
         actions.Children.Add(IconButton("close", "Dismiss", Close));
-        bool capture = copy != null || copyText != null;
-        var content = Opposite(Row(Icon(capture ? "tick" : "info", 19, Accent), Gap(10), label), actions);
+        var icon = Icon(capture ? "tick" : "info", 19, Accent);
+        DockPanel.SetDock(actions, Dock.Right);
+        var content = new DockPanel { Children = { actions, icon, label } };
         content.Margin = new Thickness(14, 0, 8, 0);
         Body.Child = content;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(capture ? 4 : 5) };
