@@ -323,14 +323,25 @@ def build_local_app(apple_development: bool) -> Path:
     return built
 
 
-def default_install_dest() -> Path:
-    system_apps = Path("/Applications")
+def resolve_install_dest(system_apps: Path, user_apps: Path, can_write) -> Path:
     system_target = system_apps / APP_NAME
-    if system_apps.is_dir() and os.access(system_apps, os.W_OK):
-        if not system_target.exists() or os.access(system_target, os.W_OK):
+    if system_target.exists() or system_target.is_symlink():
+        if system_apps.is_dir() and can_write(system_apps) and can_write(system_target):
             return system_target
-    user_apps = Path.home() / "Applications"
+        raise UpdateError(
+            f"An existing {system_target} is installed, but this user cannot write to {system_apps}.\n"
+            f"Refusing to install a second copy in {user_apps / APP_NAME} (two copies confuse Spotlight "
+            "and macOS Screen Recording permissions).\n"
+            "Fix by running the updater with sudo, or remove the old app in Finder first, or pass "
+            f"--dest {user_apps / APP_NAME} explicitly."
+        )
+    if system_apps.is_dir() and can_write(system_apps):
+        return system_target
     return user_apps / APP_NAME
+
+
+def default_install_dest() -> Path:
+    return resolve_install_dest(Path("/Applications"), Path.home() / "Applications", lambda p: os.access(p, os.W_OK))
 
 
 def quit_running_app() -> None:
@@ -581,6 +592,20 @@ def run_self_test() -> None:
             pass
         assert verify_app_bundle(dest, check_codesign=False)["CFBundleShortVersionString"] == "0.8.0"
 
+        # 9. Install destination guard prevents silent duplicate in ~/Applications
+        sys_apps = tmp / "sys-apps"
+        usr_apps = tmp / "usr-apps"
+        sys_apps.mkdir()
+        assert resolve_install_dest(sys_apps, usr_apps, lambda _: True) == sys_apps / APP_NAME
+        assert resolve_install_dest(sys_apps, usr_apps, lambda _: False) == usr_apps / APP_NAME
+        (sys_apps / APP_NAME).mkdir()
+        assert resolve_install_dest(sys_apps, usr_apps, lambda _: True) == sys_apps / APP_NAME
+        try:
+            resolve_install_dest(sys_apps, usr_apps, lambda _: False)
+            raise AssertionError("Expected refusal when /Applications/Quishot.app exists and is not writable")
+        except UpdateError as exc:
+            assert "second copy" in str(exc)
+
     print("update-mac.py self-test PASS")
 
 
@@ -709,6 +734,13 @@ def main(argv: list[str] | None = None) -> int:
 
     version = info.get("CFBundleShortVersionString", "unknown")
     print(f"Installed Quishot {version} at {dest}.")
+
+    other_copy = (Path.home() / "Applications" / APP_NAME) if dest.parent == Path("/Applications") else (Path("/Applications") / APP_NAME)
+    if other_copy.resolve() != dest.resolve() and (other_copy.exists() or other_copy.is_symlink()):
+        print(
+            f"\nWarning: another copy of Quishot still exists at {other_copy}.\n"
+            "Remove the extra copy so Spotlight and macOS Screen Recording permissions point to the same app."
+        )
 
     if args.reset_screen_recording:
         subprocess.run(["tccutil", "reset", "ScreenCapture", BUNDLE_ID], check=False)
