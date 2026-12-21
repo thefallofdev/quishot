@@ -276,6 +276,7 @@ internal static partial class Checks
         if (args.Contains("--colors")) { await ColorChecks(); return; }
         if (args.Contains("--security")) { SecurityChecks(); return; }
         if (args.Contains("--gallery")) { await Gallery(); return; }
+        if (args.Contains("--demo-video")) { await DemoVideo(); return; }
         if (args.Contains("--ocr")) { await OcrChecks(); return; }
         if (args.Contains("--contrast")) { await ContrastChecks(); return; }
         if (args.Contains("--demo")) { await DemoChecks(); return; }

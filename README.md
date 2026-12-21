@@ -13,14 +13,16 @@
   <a href="https://github.com/thefallofdev/quishot/releases/latest/download/QuishotSetup.exe"><strong>Download for Windows</strong></a> ·
   <a href="https://github.com/thefallofdev/quishot/releases/latest/download/Quishot-macOS-arm64.zip"><strong>Download for Mac</strong></a> ·
   <a href="#install">Installation</a> ·
-  <a href="https://github.com/thefallofdev/quishot/releases/download/v0.6.0/Quishot-Demo.mp4">Download 20-second demo (MP4)</a> ·
+  <a href="https://github.com/thefallofdev/quishot/raw/main/docs/Quishot-Demo.mp4">Download 20-second demo (MP4)</a> ·
   <a href="#screenshots">Screenshots</a>
 </p>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/screenshots/capture.png">
-  <img src="docs/demo.webp" alt="Quishot demo showing the quick menu, window capture, annotations, pinning, smooth pointer, and a recording exported with marked frames and timestamps.">
+  <img src="docs/demo.webp" alt="Quishot demo showing the redesigned interface, quick menu, window capture, annotations, pinning, smooth pointer, and a recording exported with marked frames and timestamps.">
 </picture>
+
+> **New in v0.8.0:** Redesigned pure-black UI with hairline frosted borders, bundled Inter typography, grouped Settings & Preferences, and a monochrome demo backdrop across both Windows and macOS.
 
 ## Install
 

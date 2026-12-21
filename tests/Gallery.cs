@@ -20,6 +20,7 @@ internal static partial class Checks
 
     private static BitmapSource Scene(double span, params (Window Window, double X, double Y)[] panels)
     {
+        var brushes = new List<VisualBrush>(panels.Length);
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
@@ -30,12 +31,14 @@ internal static partial class Checks
             {
                 window.UpdateLayout();
                 var brush = new VisualBrush(window) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, window.Width, window.Height), Stretch = Stretch.Fill };
+                brushes.Add(brush);
                 dc.DrawRectangle(brush, null, new Rect((span - window.Width) / 2 + x, (span * Height / Width - window.Height) / 2 + y, window.Width, window.Height));
             }
         }
         var dpi = 96 * Width / span;
         var shot = new RenderTargetBitmap(Width, Height, dpi, dpi, PixelFormats.Pbgra32);
         shot.Render(visual);
+        foreach (var brush in brushes) brush.Visual = null;
         shot.Freeze();
         return shot;
     }
@@ -96,6 +99,7 @@ internal static partial class Checks
 
         using (var keys = new Hotkeys(bar, prefs))
         {
+            keys.Failed.Clear();
             var settings = new Preferences(prefs, keys, () => { });
             await ShowPanel(settings);
             int i = 0;
@@ -103,7 +107,7 @@ internal static partial class Checks
             {
                 settings.SelectTab(i++);
                 await Task.Delay(70);
-                SaveShot(page, Scene(1100, (settings, 0, 0)));
+                SaveShot(page, Scene(1220, (settings, 0, 0)));
             }
             settings.Close();
         }
@@ -317,14 +321,16 @@ internal static partial class Checks
     {
         var bounds = Forms.SystemInformation.VirtualScreen;
         var visual = new DrawingVisual();
+        VisualBrush brush;
         using (var dc = visual.RenderOpen())
         {
             var crop = new Rect(rect.X - bounds.X, rect.Y - bounds.Y, rect.Width, rect.Height);
-            var brush = new VisualBrush(picker) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = crop, Stretch = Stretch.Fill };
+            brush = new VisualBrush(picker) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = crop, Stretch = Stretch.Fill };
             dc.DrawRectangle(brush, null, new Rect(0, 0, 1440, 900));
         }
         var shot = new RenderTargetBitmap(Width, Height, 192, 192, PixelFormats.Pbgra32);
         shot.Render(visual);
+        brush.Visual = null;
         shot.Freeze();
         return shot;
     }
