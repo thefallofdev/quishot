@@ -1,29 +1,65 @@
 using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
 using System.Windows.Automation;
 
 namespace Quishot;
 
 internal static class UI
 {
+    public static readonly FontFamily UiFont = new(new Uri("pack://application:,,,/Quishot;component/Fonts/"), "./#Inter");
+
     public static SolidColorBrush Color(string hex)
     {
         var brush = (SolidColorBrush)new BrushConverter().ConvertFromString(hex)!;
         brush.Freeze();
         return brush;
     }
-    public static readonly Brush White = Color("#F6F6F8"), Ink = Color("#19191C"), Muted = Color("#B9B9C2"),
-        Accent = Color("#CABEFF"), Hairline = Color("#19FFFFFF"), Active = Color("#444448"), Coral = Color("#FF756F");
 
-    public static TextBlock Label(string text, double size = 13, Brush? color = null, bool bold = false) => new()
+    public static readonly Brush Bg = Color(ThemeTokens.Bg),
+        SurfaceSunk = Color(ThemeTokens.SurfaceSunk),
+        GroupSurface = Color(ThemeTokens.GroupSurface),
+        Track = Color(ThemeTokens.Track),
+        Field = Color(ThemeTokens.Field),
+        SelectedTile = Color(ThemeTokens.SelectedTile),
+        SelectedTileBorder = Color(ThemeTokens.SelectedTileBorder),
+        Active = Color(ThemeTokens.Active),
+        Hairline = Color(ThemeTokens.Edge),
+        FloatLine = Color(ThemeTokens.FloatLine),
+        GhostBorder = Color(ThemeTokens.GhostBorder),
+        MenuSelected = Color(ThemeTokens.MenuSelected),
+        MeterTrack = Color(ThemeTokens.MeterTrack),
+        RuleSubtle = Color(ThemeTokens.RuleSubtle),
+        White = Color(ThemeTokens.TextStrong),
+        Text = Color(ThemeTokens.Text),
+        Ink = Color(ThemeTokens.OnIce),
+        Muted = Color(ThemeTokens.Muted),
+        SectionColor = Color(ThemeTokens.Section),
+        IconColor = Color(ThemeTokens.Icon),
+        ScopeIdle = Color(ThemeTokens.ScopeIdle),
+        ScopeBack = Color(ThemeTokens.ScopeBack),
+        ReturnOnIce = Color(ThemeTokens.ReturnOnIce),
+        Accent = Color(ThemeTokens.Ice),
+        SwitchOff = Color(ThemeTokens.SwitchOff),
+        SwitchKnobOn = Color(ThemeTokens.SwitchKnobOn),
+        SwitchKnobOff = Color(ThemeTokens.SwitchKnobOff),
+        Amber = Color(ThemeTokens.Amber),
+        Green = Color(ThemeTokens.Green),
+        Coral = Color(ThemeTokens.Red);
+
+    public static TextBlock Label(string text, double size = 13, Brush? color = null, bool bold = false, bool tabular = false)
     {
-        Text = text,
-        FontSize = size,
-        Foreground = color ?? White,
-        FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
-        VerticalAlignment = VerticalAlignment.Center,
-        TextTrimming = TextTrimming.CharacterEllipsis
-    };
+        var label = new TextBlock
+        {
+            Text = text,
+            FontFamily = UiFont,
+            FontSize = size,
+            Foreground = color ?? Text,
+            FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        if (tabular) System.Windows.Documents.Typography.SetNumeralAlignment(label, FontNumeralAlignment.Tabular);
+        return label;
+    }
 
     public static StackPanel Row(params UIElement[] items)
     {
@@ -41,15 +77,42 @@ internal static class UI
         return new Grid { Children = { left, right } };
     }
 
-    public static Border Surface(UIElement child, double radius = 10, double padding = 3) => new()
+    public static Border Surface(UIElement child, double radius = ThemeTokens.RadiusSegment, double padding = 3) => new()
     {
         CornerRadius = new CornerRadius(radius),
-        Background = Ink,
+        Background = Track,
         Child = child,
         Padding = new Thickness(padding),
-        BorderBrush = Color("#0EFFFFFF"),
+        BorderBrush = Hairline,
         BorderThickness = new Thickness(1)
     };
+
+    public static Border Group(params UIElement[] rows)
+    {
+        var stack = new StackPanel();
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (i > 0) stack.Children.Add(Rule());
+            stack.Children.Add(rows[i]);
+        }
+        var border = new Border
+        {
+            CornerRadius = new CornerRadius(ThemeTokens.RadiusGroup),
+            Background = GroupSurface,
+            BorderBrush = Hairline,
+            BorderThickness = new Thickness(1),
+            ClipToBounds = true,
+            Child = stack
+        };
+        border.SizeChanged += (_, _) =>
+        {
+            if (border.ActualWidth > 2 && border.ActualHeight > 2)
+                stack.Clip = new RectangleGeometry(
+                    new Rect(0, 0, border.ActualWidth - 2, border.ActualHeight - 2),
+                    ThemeTokens.RadiusGroup - 1, ThemeTokens.RadiusGroup - 1);
+        };
+        return border;
+    }
 
     public static Button Button(object content, string title, Action? click, double width = double.NaN, bool primary = false)
     {
@@ -59,15 +122,15 @@ internal static class UI
         if (click != null) button.Click += (_, _) => click();
         var scale = new ScaleTransform();
         button.RenderTransform = scale;
-        button.PreviewMouseLeftButtonDown += (_, _) => Press(.97);
-        button.PreviewMouseLeftButtonUp += (_, _) => Press(1);
-        button.LostMouseCapture += (_, _) => Press(1);
+        button.PreviewMouseLeftButtonDown += (_, _) => Press(ThemeTokens.PressScale, ThemeTokens.PressMs);
+        button.PreviewMouseLeftButtonUp += (_, _) => Press(1, ThemeTokens.ReleaseMs);
+        button.LostMouseCapture += (_, _) => Press(1, ThemeTokens.ReleaseMs);
         return button;
 
-        void Press(double to)
+        void Press(double to, int ms)
         {
-            if (!SystemParameters.ClientAreaAnimation || scale.ScaleX == to) return;
-            var duration = TimeSpan.FromMilliseconds(125);
+            if (!SystemParameters.ClientAreaAnimation || button.IsKeyboardFocused || scale.ScaleX == to) return;
+            var duration = TimeSpan.FromMilliseconds(ms);
             var motion = new DoubleAnimationUsingKeyFrames { Duration = duration, FillBehavior = FillBehavior.Stop };
             motion.KeyFrames.Add(new DiscreteDoubleKeyFrame(scale.ScaleX, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             motion.KeyFrames.Add(new SplineDoubleKeyFrame(to, KeyTime.FromTimeSpan(duration), new KeySpline(.23, 1, .32, 1)));
@@ -76,7 +139,7 @@ internal static class UI
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, motion);
         }
     }
-    public static Button IconButton(string name, string title, Action click) => Button(Icon(name), title, click, 33);
+    public static Button IconButton(string name, string title, Action click) => Button(Icon(name), title, click, 32);
 
     private static readonly Dictionary<string, string> Icons = new()
     {
@@ -114,12 +177,12 @@ internal static class UI
         ["info"] = "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M12 11 V16 M12 7.5 V8"
     };
 
-    public static Viewbox Icon(string name, double size = 17, Brush? brush = null)
+    public static Viewbox Icon(string name, double size = 16, Brush? brush = null)
     {
         var path = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse(Icons[name]),
-            StrokeThickness = 1.8,
+            StrokeThickness = 1.7,
             StrokeLineJoin = PenLineJoin.Round,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round
@@ -134,8 +197,9 @@ internal static class UI
 internal class PanelWindow : Window
 {
     protected readonly Border Body;
-    public const int Shadow = 22;
-    public PanelWindow(string title, double width, double height, double radius = 19, bool taskbar = false)
+    public const int Shadow = 0;
+
+    public PanelWindow(string title, double width, double height, double radius = ThemeTokens.RadiusPanel, bool taskbar = false)
     {
         Title = title;
         WindowStyle = WindowStyle.None;
@@ -147,8 +211,8 @@ internal class PanelWindow : Window
         Topmost = true;
         Width = width + Shadow * 2;
         Height = height + Shadow * 2;
-        FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
-        Foreground = UI.White;
+        FontFamily = UI.UiFont;
+        Foreground = UI.Text;
         UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         Body = new Border
@@ -156,12 +220,31 @@ internal class PanelWindow : Window
             Margin = new Thickness(Shadow),
             CornerRadius = new CornerRadius(radius),
             BorderThickness = new Thickness(1),
-            BorderBrush = new LinearGradientBrush(Colors.White with { A = 64 }, Colors.White with { A = 25 }, 90),
-            Background = new LinearGradientBrush(System.Windows.Media.Color.FromRgb(46, 46, 51), System.Windows.Media.Color.FromRgb(33, 33, 37), 90),
-            Effect = new DropShadowEffect { Color = Colors.Black, BlurRadius = 21, ShadowDepth = 6, Direction = 270, Opacity = .38 }
+            BorderBrush = UI.FloatLine,
+            Background = UI.Bg
         };
         Content = Body;
         Body.MouseLeftButtonDown += (_, e) => { if (e.LeftButton == MouseButtonState.Pressed) DragMove(); };
+    }
+
+    protected void GlideIn()
+    {
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var shift = new TranslateTransform(0, 4);
+        Body.RenderTransform = shift;
+        Body.Opacity = 0;
+        var dur = TimeSpan.FromMilliseconds(ThemeTokens.PanelMs);
+        var ease = new KeySpline(.23, 1, .32, 1);
+        var fade = new DoubleAnimationUsingKeyFrames { Duration = dur, FillBehavior = FillBehavior.Stop };
+        fade.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        fade.KeyFrames.Add(new SplineDoubleKeyFrame(1, KeyTime.FromTimeSpan(dur), ease));
+        Body.Opacity = 1;
+        Body.BeginAnimation(OpacityProperty, fade);
+        var rise = new DoubleAnimationUsingKeyFrames { Duration = dur, FillBehavior = FillBehavior.Stop };
+        rise.KeyFrames.Add(new DiscreteDoubleKeyFrame(4, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        rise.KeyFrames.Add(new SplineDoubleKeyFrame(0, KeyTime.FromTimeSpan(dur), ease));
+        shift.Y = 0;
+        shift.BeginAnimation(TranslateTransform.YProperty, rise);
     }
 
     public void Present(RectI area, double y = .5, double x = .5)
@@ -174,38 +257,80 @@ internal class PanelWindow : Window
 
 internal sealed class Switch : Button
 {
-    private readonly Border track;
+    private readonly Border track, dot;
     private readonly TranslateTransform thumb = new();
     private readonly Action<bool> sync;
+    public TextBlock? Description { get; }
     public void Sync(bool current) => sync(current);
-    public Switch(string label, bool value, Action<bool> changed) : this(label, value, next => { changed(next); return true; }) { }
+
+    public Switch(string label, bool value, Action<bool> changed)
+        : this(label, null, value, next => { changed(next); return true; }, row: false) { }
 
     public Switch(string label, bool value, Func<bool, bool> changed)
+        : this(label, null, value, changed, row: false) { }
+
+    public Switch(string label, string? description, bool value, Action<bool> changed, bool row)
+        : this(label, description, value, next => { changed(next); return true; }, row) { }
+
+    public Switch(string label, string? description, bool value, Func<bool, bool> changed, bool row)
     {
-        SetResourceReference(StyleProperty, typeof(Button));
-        var dot = new Border
+        SetResourceReference(StyleProperty, row ? "RowSwitch" : typeof(Button));
+        dot = new Border
         {
-            Background = Brushes.White,
-            Width = 14,
-            Height = 14,
-            CornerRadius = new CornerRadius(7),
+            Width = 13,
+            Height = 13,
+            CornerRadius = new CornerRadius(6.5),
             HorizontalAlignment = HorizontalAlignment.Left,
             RenderTransform = thumb
         };
-        track = new Border { Width = 31, Height = 18, CornerRadius = new CornerRadius(9), Padding = new Thickness(2), Child = dot };
-        Content = UI.Row(track, UI.Gap(9), UI.Label(label));
-        Padding = new Thickness(5, 2, 7, 2);
+        track = new Border
+        {
+            Width = 32,
+            Height = 18,
+            CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(2.5),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = dot
+        };
+        if (row)
+        {
+            var title = UI.Label(label, 13, UI.White);
+            title.FontWeight = FontWeights.Medium;
+            var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { title } };
+            if (description != null)
+            {
+                Description = UI.Label(description, 11.5, UI.Muted);
+                Description.TextWrapping = TextWrapping.Wrap;
+                Description.Margin = new Thickness(0, 2, 12, 0);
+                left.Children.Add(Description);
+            }
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(left, 0);
+            Grid.SetColumn(track, 1);
+            grid.Children.Add(left);
+            grid.Children.Add(track);
+            Content = grid;
+        }
+        else
+        {
+            Content = UI.Row(track, UI.Gap(9), UI.Label(label, 13, UI.Text));
+            Padding = new Thickness(5, 2, 7, 2);
+        }
+
         void Update(bool animate)
         {
-            track.Background = value ? UI.Color("#9680F5") : UI.Color("#595960");
+            track.Background = value ? UI.Accent : UI.SwitchOff;
+            dot.Background = value ? UI.SwitchKnobOn : UI.SwitchKnobOff;
             var from = thumb.X;
             thumb.BeginAnimation(TranslateTransform.XProperty, null);
-            thumb.X = value ? 13 : 0;
+            thumb.X = value ? 14 : 0;
             if (animate && SystemParameters.ClientAreaAnimation)
             {
                 var motion = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
                 motion.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-                motion.KeyFrames.Add(new SplineDoubleKeyFrame(thumb.X, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(150)), new KeySpline(.77, 0, .175, 1)));
+                motion.KeyFrames.Add(new SplineDoubleKeyFrame(thumb.X, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ThemeTokens.SwitchMs)), new KeySpline(.23, 1, .32, 1)));
                 thumb.BeginAnimation(TranslateTransform.XProperty, motion);
             }
             AutomationProperties.SetName(this, label + (value ? " on" : " off"));
@@ -220,7 +345,7 @@ internal sealed class Switch : Button
         {
             if (!changed(!value)) return;
             value = !value;
-            Update(IsMouseOver && InputManager.Current.MostRecentInputDevice is MouseDevice);
+            Update(IsMouseOver && !IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is MouseDevice);
         };
         Update(false);
     }

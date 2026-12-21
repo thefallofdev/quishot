@@ -9,6 +9,8 @@ namespace Quishot.Desktop;
 
 internal sealed class App : Application
 {
+    internal static readonly FontFamily UiFont = new("avares://Quishot.Desktop/Assets/Fonts#Inter");
+
     public App() => Name = "Quishot";
 
     [STAThread]
@@ -24,10 +26,9 @@ internal sealed class App : Application
 #endif
         RequestedThemeVariant = ThemeVariant.Dark;
         Styles.Add(new FluentTheme());
-        // Platform defaults have very different baselines at the same nominal size.
         Styles.Add(new Style(s => s.Is<Window>())
         {
-            Setters = { new Setter(Window.FontFamilyProperty, new FontFamily("Segoe UI Variable Text, Segoe UI, Helvetica Neue")) }
+            Setters = { new Setter(Window.FontFamilyProperty, UiFont) }
         });
     }
 

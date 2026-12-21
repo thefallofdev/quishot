@@ -1,24 +1,27 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="Quishot.Desktop.QuickPalette" Title="Quick capture" Width="218" SizeToContent="Height"
+        x:Class="Quishot.Desktop.QuickPalette" Title="Quick capture" Width="214" SizeToContent="Height"
         WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False" ShowInTaskbar="False"
         Topmost="True" Focusable="True" Background="Transparent" TransparencyLevelHint="Transparent"
-        Foreground="#F6F6F8" FontSize="13">
+        Foreground="#EEEEF1" FontSize="12.5">
   <Window.Styles>
     <StyleInclude Source="/PanelTheme.axaml"/>
     <Style Selector="Button.item">
-      <Setter Property="Padding" Value="11,0"/>
-      <Setter Property="Height" Value="33"/>
+      <Setter Property="Padding" Value="9,0"/>
+      <Setter Property="MinHeight" Value="29"/>
+      <Setter Property="Height" Value="29"/>
+      <Setter Property="CornerRadius" Value="7"/>
       <Setter Property="HorizontalAlignment" Value="Stretch"/>
-      <Setter Property="Foreground" Value="#F6F6F8"/>
+      <Setter Property="Foreground" Value="#EEEEF1"/>
+      <Setter Property="FontWeight" Value="Normal"/>
     </Style>
     <!-- The selection follows pointer movement, wheel or arrows. Suppress the
          independent hover tint when the pointer remains over a different row. -->
     <Style Selector="Button.item:pointerover /template/ Border#Hover"><Setter Property="Background" Value="Transparent"/></Style>
-    <Style Selector="Button.item.current"><Setter Property="Background" Value="#30BCA9FF"/></Style>
+    <Style Selector="Button.item.current"><Setter Property="Background" Value="#1CFFFFFF"/><Setter Property="Foreground" Value="#F3F3F5"/></Style>
   </Window.Styles>
-  <Border Classes="panel" Padding="7" CornerRadius="16">
+  <Border Classes="panel" Padding="5" CornerRadius="12">
     <ScrollViewer Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
-      <StackPanel Name="List"/>
+      <StackPanel Name="List" Spacing="1"/>
     </ScrollViewer>
   </Border>
 </Window>

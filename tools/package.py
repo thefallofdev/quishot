@@ -38,6 +38,7 @@ version = next(dep["version"].strip("[]").split(",")[0]
 recorder = next(k.split("/")[1] for k in assets["libraries"] if k.startswith("ScreenRecorderLib/"))
 notices = output / "Notices"
 notices.mkdir(exist_ok=True)
+shutil.copyfile(root / "assets" / "fonts" / "Inter-LICENSE.txt", notices / "Inter.txt")
 for package, release, name, target in [
     ("screenrecorderlib", recorder, "LICENSE", "ScreenRecorderLib.txt"),
     ("microsoft.netcore.app.runtime.win-x64", version, "LICENSE.TXT", "DotNet.txt"),

@@ -169,15 +169,18 @@ internal sealed class ShotPin : Window
         close = new Button
         {
             Content = "×",
-            FontSize = 17,
+            FontSize = 16,
             IsVisible = false,
-            Width = 30,
-            Height = 30,
+            Width = 28,
+            Height = 28,
+            MinHeight = 28,
             Padding = new Thickness(0),
-            CornerRadius = new CornerRadius(9),
-            Background = Avalonia.Media.SolidColorBrush.Parse("#DD19191C"),
-            Foreground = Avalonia.Media.Brushes.White,
-            Margin = new Thickness(6),
+            CornerRadius = new CornerRadius(ThemeTokens.RadiusRow),
+            Background = Avalonia.Media.SolidColorBrush.Parse(ThemeTokens.PinCloseBg),
+            BorderBrush = Avalonia.Media.SolidColorBrush.Parse(ThemeTokens.GhostBorder),
+            BorderThickness = new Thickness(1),
+            Foreground = Avalonia.Media.SolidColorBrush.Parse(ThemeTokens.TextStrong),
+            Margin = new Thickness(7),
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top
         };
@@ -186,8 +189,8 @@ internal sealed class ShotPin : Window
         var picture = new Image { Source = image, Stretch = Avalonia.Media.Stretch.Uniform };
         Content = new Border
         {
-            CornerRadius = new CornerRadius(12), ClipToBounds = true,
-            BorderThickness = new Thickness(1), BorderBrush = Avalonia.Media.SolidColorBrush.Parse("#40FFFFFF"),
+            CornerRadius = new CornerRadius(ThemeTokens.RadiusCompact), ClipToBounds = true,
+            BorderThickness = new Thickness(1), BorderBrush = Avalonia.Media.SolidColorBrush.Parse(ThemeTokens.FloatLine),
             Child = new Grid { Children = { picture, close } }
         };
         picture.PointerPressed += (_, e) =>

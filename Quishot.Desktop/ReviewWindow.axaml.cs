@@ -23,7 +23,7 @@ internal sealed partial class ReviewWindow : Window
         Ink = new InkSurface(image);
         Viewport.Child = Ink;
         SizeText.Text = $"{image.PixelSize.Width} × {image.PixelSize.Height}";
-        if (privacy) Tip.Foreground = SolidColorBrush.Parse("#C9BDFF");
+        if (privacy) Tip.Foreground = SolidColorBrush.Parse(ThemeTokens.Amber);
         Apply.Content = textOnly ? "Copy text" : save ? "Copy & save" : "Copy";
         TextActions.IsVisible = !privacy && !textOnly;
         string[] paths = [

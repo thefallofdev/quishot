@@ -155,11 +155,16 @@ internal sealed partial class MainWindow
         check(pins.Count == 0, "All pins released");
         Notify("Screenshot copied", true, true);
         await Proof(toast!, "confirmation");
+        var panel = (Border)toast!.Content!;
+        check(panel.Background is ISolidColorBrush panelBg && panelBg.Color == Color.FromRgb(0, 0, 0) &&
+            panel.BorderBrush is ISolidColorBrush panelRim && panelRim.Color == Color.FromArgb(0x40, 255, 255, 255),
+            "Confirmation uses pure Black surface and crisp white floating outline");
         foreach (var button in new[] { toast!.Text, toast.Details })
-            check(button.IsVisible && button.Background is ISolidColorBrush fill && fill.Color == Color.FromRgb(65,65,70) &&
-                button.Foreground is ISolidColorBrush foreground && foreground.Color.R > 235 && button.FontSize == 14 &&
-                button.Padding == new Thickness(11,0,11,4) && button.Bounds.Height == 32,
-                $"{button.Content} uses the charcoal popup style");
+            check(button.IsVisible && button.Background is ISolidColorBrush fill && fill.Color == Color.FromRgb(0, 0, 0) &&
+                button.BorderBrush is ISolidColorBrush edge && edge.Color == Color.FromArgb(0x2E, 255, 255, 255) &&
+                button.Foreground is ISolidColorBrush foreground && foreground.Color.R > 235 && button.FontSize == 12.5 &&
+                button.Padding == new Thickness(10, 0, 10, 0) && button.Bounds.Height == 28,
+                $"{button.Content} uses the hairline Black popup style");
         toast!.Close();
         foreach (var action in new[] { BarAction.Text, BarAction.Brief })
         {

@@ -19,6 +19,9 @@
     <InternalsVisibleTo Include="Quishot.Tests" />
     <EmbeddedResource Include="Quishot.ico" LogicalName="Quishot.ico" />
     <EmbeddedResource Include="../assets/quishot-white.png" LogicalName="Wordmark.png" />
+    <Resource Include="../assets/fonts/Inter-Regular.ttf" Link="Fonts/Inter-Regular.ttf" />
+    <Resource Include="../assets/fonts/Inter-Medium.ttf" Link="Fonts/Inter-Medium.ttf" />
+    <Resource Include="../assets/fonts/Inter-SemiBold.ttf" Link="Fonts/Inter-SemiBold.ttf" />
   </ItemGroup>
   <PropertyGroup Condition="'$(PublishSingleFile)' == 'true'">
     <!-- Mixed-mode C++/CLI needs a physical DLL at runtime. -->

@@ -12,8 +12,8 @@ internal sealed partial class MainWindow
     private void RecordingLayout(bool active, bool voice = false)
     {
         Width = active ? (voice ? 350 : 237) : 414;
-        PanelFrame.Padding = active ? new Avalonia.Thickness(0, 8) : new Avalonia.Thickness(14, 14, 14, 15);
-        PanelFrame.CornerRadius = new Avalonia.CornerRadius(active ? 16 : 19);
+        PanelFrame.Padding = active ? new Avalonia.Thickness(0, 9) : new Avalonia.Thickness(14, 14, 14, 15);
+        PanelFrame.CornerRadius = new Avalonia.CornerRadius(active ? ThemeTokens.RadiusCompact : ThemeTokens.RadiusPanel);
         Meter.IsVisible = active && voice;
         Setup.IsVisible = !active;
         RecordingBar.IsVisible = active;
@@ -68,7 +68,7 @@ internal sealed partial class MainWindow
         string input = Mic.IsChecked == true ? "Mic on" : "Mic off";
         bool silent = Meter.IsVisible && movie!.Elapsed - lastSignal > TimeSpan.FromSeconds(3);
         if (silent) input = "No mic signal";
-        MarkCount.Foreground = Avalonia.Media.SolidColorBrush.Parse(silent ? "#FF9289" : "#CBCBD4");
+        MarkCount.Foreground = Avalonia.Media.SolidColorBrush.Parse(silent ? ThemeTokens.Red : ThemeTokens.Muted);
         MarkCount.Text = input;
     }
 

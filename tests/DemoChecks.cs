@@ -22,15 +22,15 @@ internal static partial class Checks
             Assert(WindowFromPoint(p) == bar, "Options are inside the capture bar");
             await Drag(p, p);
         }
-        await Click(198, 55); // Record
-        await Click(184, 121); // Window
-        await Click(60, 199); // Demo background
-        await Click(223, 199); // Smooth pointer
+        await Click(176, 33); // Record
+        await Click(162, 99); // Window
+        await Click(44, 177); // Demo background
+        await Click(205, 177); // Smooth pointer
         var prefs = Settings.Load();
         Assert(prefs.RecordScope == Scope.Window && prefs.DemoBackground && prefs.SmoothPointer && !prefs.Voice,
             "Both options persisted and microphone remains off");
         File.WriteAllBytes(Path.Combine(Dir, "record-options.png"), Capture.Png(Native.Pixels(Native.Frame(bar))));
-        await Click(348, 245);
+        await Click(326, 223);
         await WaitFor("Select Window");
         await Drag(center, center);
         await WaitFor("Recording");

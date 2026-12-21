@@ -12,7 +12,7 @@ internal sealed class PointerHalo
     private nint lastCursor;
     private PointI cursorCenter;
     private const int Lightest = 4;
-    private static readonly string[] Colors = ["#1A1038", "#503D78", "#8C74C7", "#C7B2FF", "#F5EEFF", "#FFA649", "#B8A0FF"];
+    private static readonly string[] Colors = ["#141418", "#4A4A52", "#84848E", "#BDBDC6", "#F3F3F5", "#FFA649", "#6AA6FF"];
     private static readonly PointI[] Samples = Enumerable.Range(0, 16)
         .SelectMany(i => new[] { 16, 36 }.Select(radius => new PointI(
             (int)Math.Round(radius * Math.Cos(i * Math.PI / 8)),
@@ -41,8 +41,8 @@ internal sealed class PointerHalo
             using var g = Drawing.Graphics.FromImage(bitmap);
             g.ScaleTransform(2, 2);
             g.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var outer = new Drawing.Pen(Drawing.Color.FromArgb(215, 23, 15, 44), 7);
-            using var inner = new Drawing.Pen(Drawing.Color.FromArgb(235, 252, 248, 255), 5);
+            using var outer = new Drawing.Pen(Drawing.Color.FromArgb(215, 12, 12, 16), 7);
+            using var inner = new Drawing.Pen(Drawing.Color.FromArgb(235, 248, 248, 250), 5);
             using var rim = new Drawing.Pen(Drawing.ColorTranslator.FromHtml(color), 3.5f);
             foreach (var pen in new[] { outer, inner, rim }) g.DrawEllipse(pen, 6, 6, 52, 52);
             if (smoothPointer)
@@ -52,7 +52,7 @@ internal sealed class PointerHalo
                 g.TranslateTransform(-ArrowCenter.X, -ArrowCenter.Y);
                 Drawing.PointF[] arrow = [new(32, 32), new(32.7f, 51), new(37.7f, 46.6f),
                     new(40.7f, 53.3f), new(44.2f, 51.6f), new(41.1f, 45), new(47.8f, 44.6f)];
-                using var border = new Drawing.Pen(Drawing.Color.FromArgb(23, 16, 39), 2.6f)
+                using var border = new Drawing.Pen(Drawing.Color.FromArgb(12, 12, 16), 2.6f)
                 { LineJoin = Drawing.Drawing2D.LineJoin.Round };
                 g.DrawPolygon(border, arrow);
                 g.FillPolygon(Drawing.Brushes.White, arrow);

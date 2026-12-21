@@ -1,26 +1,28 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  x:Class="Quishot.Desktop.Confirmation" Title="Quishot" Background="Transparent" TransparencyLevelHint="Transparent"
- WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False" SizeToContent="Height" Width="468" MinHeight="62"
- Topmost="True" ShowActivated="False" ShowInTaskbar="False" Foreground="#F6F6F8" FontSize="13">
+ WindowStartupLocation="Manual" WindowDecorations="None" CanResize="False" SizeToContent="Height" Width="468" MinHeight="56"
+ Topmost="True" ShowActivated="False" ShowInTaskbar="False" Foreground="#EEEEF1" FontSize="13">
  <Window.Styles>
   <StyleInclude Source="/PanelTheme.axaml"/>
   <Style Selector="Button.popupAction">
-   <Setter Property="Height" Value="32"/>
+   <Setter Property="MinHeight" Value="28"/>
+   <Setter Property="Height" Value="28"/>
    <Setter Property="VerticalAlignment" Value="Center"/>
-   <Setter Property="FontSize" Value="14"/>
-   <Setter Property="FontWeight" Value="Normal"/>
-   <Setter Property="Foreground" Value="#F4F4F7"/>
-   <Setter Property="Background" Value="#414146"/>
-   <Setter Property="BorderBrush" Value="#10FFFFFF"/>
-   <Setter Property="CornerRadius" Value="8"/>
-   <Setter Property="Padding" Value="11,0,11,4"/>
+   <Setter Property="FontSize" Value="12.5"/>
+   <Setter Property="FontWeight" Value="Medium"/>
+   <Setter Property="Foreground" Value="#EEEEF1"/>
+   <Setter Property="Background" Value="#000000"/>
+   <Setter Property="BorderBrush" Value="#2EFFFFFF"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CornerRadius" Value="7"/>
+   <Setter Property="Padding" Value="10,0,10,0"/>
   </Style>
  </Window.Styles>
- <Border Classes="panel" Padding="13,11,9,11" CornerRadius="16">
+ <Border Classes="panel" Padding="13,11,8,11" CornerRadius="12">
   <Grid ColumnDefinitions="*,Auto">
    <Grid ColumnDefinitions="Auto,*">
-   <Path Name="Check" Data="M4 12 L10 18 L20 6" Stroke="#CABEFF" StrokeThickness="1.6" Height="24" Width="24" VerticalAlignment="Center"/>
-   <TextBlock Name="Message" Grid.Column="1" FontWeight="Medium" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,8,0" MaxWidth="173" TextWrapping="Wrap"/>
+   <Path Name="Check" Data="M4 12 L10 18 L20 6" Stroke="#41B692" StrokeThickness="1.9" StrokeLineCap="Round" StrokeJoin="Round" Height="20" Width="20" Stretch="Uniform" VerticalAlignment="Center"/>
+   <TextBlock Name="Message" Grid.Column="1" FontWeight="Medium" Foreground="#F3F3F5" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,8,0" MaxWidth="170" TextWrapping="Wrap"/>
    </Grid>
    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="0">
    <Button Name="Edit" Classes="glyph" ToolTip.Tip="Edit screenshot" AutomationProperties.Name="Edit screenshot">

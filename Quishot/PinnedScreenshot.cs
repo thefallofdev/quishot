@@ -8,21 +8,25 @@ internal sealed class PinnedScreenshot : PanelWindow
     private double scale;
     private const int Frame = Shadow * 2 + 2;
 
-    public PinnedScreenshot(BitmapSource image) : base("Pinned screenshot", 100, 70, 12)
+    public PinnedScreenshot(BitmapSource image) : base("Pinned screenshot", 100, 70, ThemeTokens.RadiusCompact)
     {
         this.image = image;
         var picture = new Border
         {
             Background = new ImageBrush(image) { Stretch = Stretch.Uniform },
-            CornerRadius = new CornerRadius(11),
+            CornerRadius = new CornerRadius(ThemeTokens.RadiusCompact - 1),
             Cursor = Cursors.SizeAll
         };
         RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
         var close = IconButton("close", "Close pin   Esc", Close);
-        close.Background = Color("#EA232327");
+        close.Background = Color(ThemeTokens.PinCloseBg);
+        close.BorderBrush = GhostBorder;
         close.Foreground = White;
-        close.Margin = new Thickness(6);
-        close.Width = 30;
+        close.Resources["ButtonRadius"] = new CornerRadius(ThemeTokens.RadiusRow);
+        close.Margin = new Thickness(7);
+        close.Width = 28;
+        close.Height = 28;
+        close.MinHeight = 28;
         close.HorizontalAlignment = HorizontalAlignment.Right;
         close.VerticalAlignment = VerticalAlignment.Top;
         close.Opacity = 0;

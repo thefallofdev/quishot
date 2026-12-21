@@ -44,7 +44,7 @@ internal sealed class Selection : Window
     private readonly DesktopPick? group;
     private readonly bool textOnly;
     private readonly Border[] shades = Enumerable.Range(0,4).Select(_ => new Border
-        { Background = SolidColorBrush.Parse("#810D0B18"), IsHitTestVisible = false }).ToArray();
+        { Background = SolidColorBrush.Parse(ThemeTokens.ScrimWindow), IsHitTestVisible = false }).ToArray();
 
     internal Selection(Screen screen, nint display, Bitmap? frozen, Candidate[]? windows,
         DesktopPick? group = null, Scope scope = Scope.Region, bool highlight = true, bool textOnly = false)
@@ -78,15 +78,15 @@ internal sealed class Selection : Window
         {
             BorderThickness = new Thickness(windows == null ? 1.5 : 2), BorderBrush = Brushes.White,
             CornerRadius = new CornerRadius(windows == null ? 0 : 11),
-            Background = windows == null ? null : SolidColorBrush.Parse("#11C5B6FF"), IsVisible = false,
-            BoxShadow = BoxShadows.Parse("0 0 0 1 #99252133")
+            Background = windows == null ? null : SolidColorBrush.Parse(ThemeTokens.WindowFill), IsVisible = false,
+            BoxShadow = BoxShadows.Parse("0 0 0 1 #A5000000")
         };
-        hint = new TextBlock { Foreground = Brushes.White, FontSize = 13, LineHeight = 18, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
+        hint = new TextBlock { Foreground = SolidColorBrush.Parse(ThemeTokens.TextStrong), FontSize = 12.5, LineHeight = 18, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis };
         label = new Border
         {
             Child = hint, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            Background = SolidColorBrush.Parse("#F5242429"), Padding = new Thickness(13, 7), BorderThickness = new Thickness(1), BorderBrush = SolidColorBrush.Parse("#19FFFFFF"), MaxWidth = 430,
-            CornerRadius = new CornerRadius(9), Margin = new Thickness(18, 23, 0, 0)
+            Background = SolidColorBrush.Parse(ThemeTokens.HudBg), Padding = new Thickness(12, 6), BorderThickness = new Thickness(1), BorderBrush = SolidColorBrush.Parse(ThemeTokens.FloatLine), MaxWidth = 430,
+            CornerRadius = new CornerRadius(ThemeTokens.RadiusControl), Margin = new Thickness(18, 23, 0, 0)
         };
         var overlay = new Canvas();
         foreach (var shade in shades) overlay.Children.Add(shade);
@@ -96,7 +96,7 @@ internal sealed class Selection : Window
             Children = { backdrop, overlay, label }
         };
         if (windows == null)
-            foreach (var shade in shades) shade.Background = SolidColorBrush.Parse("#75090910");
+            foreach (var shade in shades) shade.Background = SolidColorBrush.Parse(ThemeTokens.ScrimRegion);
         Background = frozen == null ? Brushes.Transparent : Brushes.Black;
         SetHint(null);
         AddHandler(KeyDownEvent, (_, e) =>

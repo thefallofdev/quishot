@@ -129,6 +129,11 @@ internal static partial class Checks
         await Task.Delay(300);
         var prefs = new Settings();
         var bar = new CaptureBar(prefs);
+        var panelBody = (Border)bar.Content;
+        Assert(PanelWindow.Shadow == 0 && panelBody.Effect == null &&
+            panelBody.Background is SolidColorBrush barBg && barBg.Color == Color.FromRgb(0, 0, 0) &&
+            panelBody.BorderBrush is SolidColorBrush barRim && barRim.Color == Color.FromArgb(0x40, 255, 255, 255),
+            "Capture bar uses flat Black theme with crisp white floating outline and no drop shadow");
         bar.Present(area);
         await Proof(bar, "capture-bar");
         bar.Mode(true);

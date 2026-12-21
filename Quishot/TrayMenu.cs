@@ -8,11 +8,11 @@ internal enum TrayAction { Bar, Quick, Stop, Brief, Files, Settings, Quit }
 // resources alive between clicks.
 internal sealed class TrayMenu : PanelWindow
 {
-    private readonly StackPanel list = new() { Margin = new Thickness(7) };
+    private readonly StackPanel list = new() { Margin = new Thickness(5) };
     public event Action<TrayAction>? Selected;
 
     public TrayMenu(Settings prefs, bool recording, bool hasCapture)
-        : base("Quishot tray menu", 302, 242 + (recording ? 34 : 0), 16)
+        : base("Quishot tray menu", 282, 212 + (recording ? 30 : 0), ThemeTokens.RadiusCompact)
     {
         SourceInitialized += (_, _) => Native.SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, 0x11);
         Body.Child = list;
@@ -20,23 +20,25 @@ internal sealed class TrayMenu : PanelWindow
         {
             string shortcut = key is Command command && prefs.Keys[command].Key != Key.None
                 ? prefs.Keys[command].ToString() : "";
-            var hint = Label(shortcut, 11.5, Muted);
-            hint.MaxWidth = 92;
-            var title = Row(Icon(icon, 16, action == TrayAction.Stop ? Coral : Muted), Gap(10), Label(text, 13, White));
+            var hint = Label(shortcut, 11, SectionColor, tabular: true);
+            hint.MaxWidth = 96;
+            var title = Row(Icon(icon, 15, action == TrayAction.Stop ? Coral : ScopeIdle), Gap(9), Label(text, 12.5, Text));
             var content = Opposite(title, hint);
-            content.Width = 260;
+            content.Width = 250;
             var button = Button(content, text, () =>
             {
                 Close();
                 Selected?.Invoke(action);
             });
-            button.Height = 34;
+            button.Resources["ButtonRadius"] = new CornerRadius(ThemeTokens.RadiusRow);
+            button.Height = 30;
+            button.MinHeight = 30;
             button.IsEnabled = enabled;
-            button.Opacity = enabled ? 1 : .46;
+            button.Opacity = enabled ? 1 : .42;
             button.ToolTip = null;
             list.Children.Add(button);
         }
-        void Divide() => list.Children.Add(new Border { Height = 11, Padding = new Thickness(10, 5, 10, 5), Child = Rule() });
+        void Divide() => list.Children.Add(new Border { Height = 9, Padding = new Thickness(6, 4, 6, 4), Child = new Border { Height = 1, Background = RuleSubtle } });
         Item(TrayAction.Bar, "camera", "Capture bar");
         Item(TrayAction.Quick, "menu", "Quick menu", Command.Quick);
         if (recording) Item(TrayAction.Stop, "stop", "Stop recording", Command.Record);

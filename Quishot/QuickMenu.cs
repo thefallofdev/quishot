@@ -10,7 +10,7 @@ internal record Choice(string Title, string Icon, string? Section = null, Scope?
 internal sealed class QuickMenu : PanelWindow
 {
     private readonly List<Choice> choices;
-    private readonly StackPanel list = new() { Margin = new Thickness(7) };
+    private readonly StackPanel list = new() { Margin = new Thickness(5) };
     private readonly List<(Border Row, int Index)> visible = [];
     private PointI anchor;
     private int scroll, first;
@@ -18,7 +18,8 @@ internal sealed class QuickMenu : PanelWindow
     private readonly bool apps;
     private readonly string heading;
     private const int Page = 7;
-    private int rowHeight = 33;
+    private const int AppRowHeight = 44;
+    private int rowHeight = 29;
     public static readonly Choice SettingsItem = new("Settings", "settings", Divider: true);
     public int Index { get; private set; }
     public Choice? Result { get; private set; }
@@ -58,8 +59,9 @@ internal sealed class QuickMenu : PanelWindow
     }
 
     public QuickMenu(List<Choice> choices, int initial = 0, bool apps = false, string heading = "Choose an app")
-        : base(apps ? "Choose an app" : "Quick capture", apps ? 346 : 218,
-            (apps ? Math.Min(Page, choices.Count) * 49 + 31 : choices.Count * 33 + choices.Sum(Spacing)) + 16, 16)
+        : base(apps ? "Choose an app" : "Quick capture", apps ? 332 : 214,
+            (apps ? Math.Min(Page, choices.Count) * AppRowHeight + 25 : choices.Count * 29 + choices.Sum(Spacing)) + 12,
+            ThemeTokens.RadiusCompact)
     {
         this.apps = apps;
         this.heading = heading;
@@ -108,7 +110,7 @@ internal sealed class QuickMenu : PanelWindow
         if (IsVisible && Result == null) Close();
     }
 
-    private static int Spacing(Choice choice) => (choice.Section != null ? 30 : 0) + (choice.Divider ? 9 : 0);
+    private static int Spacing(Choice choice) => (choice.Section != null ? 24 : 0) + (choice.Divider ? 9 : 0);
 
     public Choice? Pick()
     {
@@ -120,18 +122,18 @@ internal sealed class QuickMenu : PanelWindow
         if (!apps)
         {
             // Leave every command reachable on a short or scaled desktop.
-            int box = 16 + choices.Sum(Spacing);
+            int box = 12 + choices.Sum(Spacing);
             int available = (int)Math.Floor(area.Height / dpi) - box - 8;
-            rowHeight = Math.Clamp(available / choices.Count, 22, 33);
-            if (rowHeight != 33)
+            rowHeight = Math.Clamp(available / choices.Count, 22, 29);
+            if (rowHeight != 29)
             {
                 Height = Shadow * 2 + box + choices.Count * rowHeight;
                 Build();
             }
         }
         int w = (int)Math.Round(Width * dpi), h = (int)Math.Round(Height * dpi);
-        var rowTop = apps ? 39 + (Index - first) * 49 + 24 :
-            8 + choices.Take(Index + 1).Sum(Spacing) + Index * rowHeight + rowHeight / 2;
+        var rowTop = apps ? 31 + (Index - first) * AppRowHeight + AppRowHeight / 2 :
+            6 + choices.Take(Index + 1).Sum(Spacing) + Index * rowHeight + rowHeight / 2;
         var x = Math.Clamp(anchor.X - (int)(w * .54), area.Left - Shadow, Math.Max(area.Left, area.Right - w + Shadow));
         var y = Math.Clamp(anchor.Y - (int)((Shadow + rowTop) * dpi), area.Top - Shadow, Math.Max(area.Top, area.Bottom - h + Shadow));
         Native.SetWindowPos(hwnd, -1, x, y, w, h, 0x10);
@@ -151,23 +153,23 @@ internal sealed class QuickMenu : PanelWindow
             var choice = choices[i];
             if (choice.Section != null) list.Children.Add(Header(choice.Section, i == 0));
             if (choice.Divider)
-                list.Children.Add(new Border { Height = 9, Child = Rule() });
-            var caption = Label(choice.Title, 13, White, apps);
-            caption.MaxWidth = 268;
+                list.Children.Add(new Border { Height = 9, Padding = new Thickness(6, 4, 6, 4), Child = new Border { Height = 1, Background = RuleSubtle } });
+            var caption = Label(choice.Title, 12.5, Text, apps);
+            caption.MaxWidth = 256;
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Children = { caption } };
             if (choice.Subtitle != null)
             {
                 var sub = Label(choice.Subtitle, 11.5, Muted);
-                sub.MaxWidth = 268;
+                sub.MaxWidth = 256;
                 text.Children.Add(sub);
             }
-            var icon = Icon(choice.Icon, 17, choice.Icon == "stop" ? Coral : Muted);
+            var icon = Icon(choice.Icon, 15, choice.Icon == "stop" ? Coral : ScopeIdle);
             var row = new Border
             {
-                Height = apps ? 49 : rowHeight,
-                CornerRadius = new CornerRadius(9),
-                Padding = new Thickness(11, 0, 11, 0),
-                Child = Opposite(Row(icon, Gap(11), text), Icon("return", 15, Accent))
+                Height = apps ? AppRowHeight : rowHeight,
+                CornerRadius = new CornerRadius(ThemeTokens.RadiusRow),
+                Padding = new Thickness(9, 0, 9, 0),
+                Child = Opposite(Row(icon, Gap(9), text), Icon("return", 14, Accent))
             };
             System.Windows.Automation.AutomationProperties.SetName(row, choice.Title);
             list.Children.Add(row);
@@ -178,9 +180,11 @@ internal sealed class QuickMenu : PanelWindow
 
     private static Grid Header(string title, bool escape)
     {
-        var header = Opposite(Label(title, 11.5, Muted, true), Label(escape ? "Esc" : "", 11, Muted));
-        header.Height = 30;
-        header.Margin = new Thickness(11, 0, 11, 0);
+        var label = Label(title, 11, SectionColor, tabular: true);
+        label.FontWeight = FontWeights.Medium;
+        var header = Opposite(label, Label(escape ? "Esc" : "", 11, SectionColor));
+        header.Height = 24;
+        header.Margin = new Thickness(9, 0, 9, 0);
         return header;
     }
 
@@ -188,8 +192,15 @@ internal sealed class QuickMenu : PanelWindow
     {
         foreach (var (row, i) in visible)
         {
-            row.Background = i == Index ? Color("#30BCA9FF") : Brushes.Transparent;
-            ((Grid)row.Child).Children[1].Opacity = i == Index ? 1 : 0;
+            bool current = i == Index;
+            row.Background = current ? MenuSelected : Brushes.Transparent;
+            var grid = (Grid)row.Child;
+            grid.Children[1].Opacity = current ? 1 : 0;
+            var left = (StackPanel)grid.Children[0];
+            if (choices[i].Icon != "stop" && left.Children[0] is Viewbox vb && vb.Child is Canvas canvas && canvas.Children[0] is System.Windows.Shapes.Path p)
+                p.Stroke = current ? White : ScopeIdle;
+            if (left.Children[2] is StackPanel stack && stack.Children[0] is TextBlock title)
+                title.Foreground = current ? White : Text;
         }
         if (apps) ((TextBlock)((Grid)list.Children[0]).Children[0]).Text = $"{heading}     {Index + 1} / {choices.Count}";
     }

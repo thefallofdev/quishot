@@ -133,7 +133,7 @@ internal sealed class InkSurface : Control
                 case InkTool.Step:
                     dc.DrawEllipse(ink, new Pen(stroke.Color == null ? edge : Brushes.White, w * .55), a, 5 * w, 5 * w);
                     var text = new FormattedText(stroke.Number.ToString(), System.Globalization.CultureInfo.InvariantCulture,
-                        FlowDirection.LeftToRight, new Typeface("Segoe UI, Helvetica Neue", FontStyle.Normal, FontWeight.Bold),
+                        FlowDirection.LeftToRight, new Typeface(App.UiFont, FontStyle.Normal, FontWeight.SemiBold),
                         5.4 * w, edge);
                     dc.DrawText(text, new Point(a.X - text.Width / 2, a.Y - text.Height / 2));
                     break;

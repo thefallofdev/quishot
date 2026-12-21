@@ -69,7 +69,18 @@ internal sealed partial class PreferencesWindow : Window
         }
         foreach (var level in Enum.GetValues<RecordingQuality>())
         {
-            var button = new Button { Content = level.ToString(), Tag = level, Width = 82, FontSize = 12 };
+            double width = level switch { RecordingQuality.High => 64, RecordingQuality.Maximum => 78, _ => 74 };
+            var button = new Button
+            {
+                Content = level.ToString(),
+                Tag = level,
+                Width = width,
+                Height = 24,
+                MinHeight = 24,
+                FontSize = 11.5,
+                Padding = new Avalonia.Thickness(4, 0),
+                CornerRadius = new Avalonia.CornerRadius(6)
+            };
             button.Classes.Add("tab");
             AutomationProperties.SetName(button, $"{level} video quality");
             ToolTip.SetTip(button, level.Hint());
@@ -121,16 +132,20 @@ internal sealed partial class PreferencesWindow : Window
             RefreshShortcuts();
             Save();
         };
+        var edge = SolidColorBrush.Parse(ThemeTokens.Edge);
+        bool firstRow = true;
         foreach (var (action, title) in PreviewPreferences.Labels)
         {
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            if (!firstRow) Bindings.Children.Add(new Border { Height = 1, Background = edge });
+            firstRow = false;
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Height = 32, Margin = new Avalonia.Thickness(12, 0, 10, 0) };
             var button = new Button();
             button.Classes.Add("binding");
             AutomationProperties.SetName(button, "Change shortcut for " + title);
             button.Click += (_, _) => Listen(action);
             buttons.Add(action, button);
             Grid.SetColumn(button, 1);
-            row.Children.Add(new TextBlock { Text = title });
+            row.Children.Add(new TextBlock { Text = title, FontSize = 12.5 });
             row.Children.Add(button);
             Bindings.Children.Add(row);
         }
@@ -219,19 +234,23 @@ internal sealed partial class PreferencesWindow : Window
 
     internal void RefreshShortcuts()
     {
-        var accent = SolidColorBrush.Parse("#CABEFF");
-        var error = SolidColorBrush.Parse("#FF9289");
+        var accent = SolidColorBrush.Parse(ThemeTokens.Ice);
+        var error = SolidColorBrush.Parse(ThemeTokens.Red);
+        var muted = SolidColorBrush.Parse(ThemeTokens.Muted);
+        var active = SolidColorBrush.Parse(ThemeTokens.TextStrong);
+        var edge = SolidColorBrush.Parse(ThemeTokens.Edge);
         foreach (var (command, button) in buttons)
         {
             button.IsEnabled = command != BarAction.Repeat || prefs.RememberRegion;
             button.Content = !button.IsEnabled ? "Enable in Capture" :
                 editing == command ? "Press shortcut…" : prefs.Keys[command].ToString();
             button.Foreground = editing == command ? accent : keys.Conflicts.Contains(command) ? error :
-                prefs.Keys[command].IsOff ? SolidColorBrush.Parse("#B9B9C2") : Brushes.White;
+                prefs.Keys[command].IsOff ? muted : active;
+            button.BorderBrush = editing == command ? accent : keys.Conflicts.Contains(command) ? error : edge;
         }
         Keyboard.IsVisible = editing == null && prefs.Keys[BarAction.Quick] == KeyBinding.MacQuick && keys.Conflicts.Contains(BarAction.Quick) &&
             NativeShell.SystemOwns(prefs.Keys[BarAction.Quick]);
-        KeyHint.Foreground = keys.Conflicts.Count > 0 ? error : SolidColorBrush.Parse("#B9B9C2");
+        KeyHint.Foreground = keys.Conflicts.Count > 0 ? error : muted;
         KeyHint.Text = editing != null ? "Press a shortcut. Backspace turns it off. Esc cancels." :
             Keyboard.IsVisible ? "Free ⇧⌘3 under Keyboard Shortcuts → Screenshots." :
             keys.Conflicts.Count > 0 ? "Shortcuts in red are in use. Choose another combination." :

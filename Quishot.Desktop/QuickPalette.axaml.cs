@@ -13,7 +13,11 @@ namespace Quishot.Desktop;
 
 internal sealed partial class QuickPalette : Window
 {
-    private readonly List<(BarAction Action, Button Button, TextBlock Hint, string Keys)> rows = [];
+    private readonly List<(BarAction Action, Button Button, TextBlock Hint, string Keys, Shape Glyph)> rows = [];
+    private readonly IBrush idleGlyph = SolidColorBrush.Parse(ThemeTokens.ScopeIdle);
+    private readonly IBrush activeGlyph = SolidColorBrush.Parse(ThemeTokens.TextStrong);
+    private readonly IBrush activeHint = SolidColorBrush.Parse(ThemeTokens.Ice);
+    private readonly IBrush idleHint = SolidColorBrush.Parse(ThemeTokens.Section);
     private int index;
     private double wheel;
     private PixelPoint anchor;
@@ -23,24 +27,32 @@ internal sealed partial class QuickPalette : Window
     internal QuickPalette(bool recording, bool remember, bool hasRegion, bool saved, BarAction initial, GlobalKeys keys, bool hasShot)
     {
         InitializeComponent();
-        var muted = SolidColorBrush.Parse("#B9B9C2");
+        var section = SolidColorBrush.Parse(ThemeTokens.Section);
+        var red = SolidColorBrush.Parse(ThemeTokens.Red);
+        var rule = SolidColorBrush.Parse(ThemeTokens.RuleSubtle);
         void Section(string title, bool first = false)
         {
-            var header = new Grid { Height = 30, Margin = new Thickness(11, 0) };
-            header.Children.Add(new TextBlock { Text = title, FontSize = 12, Foreground = muted });
-            if (first) header.Children.Add(new TextBlock { Text = "Esc", FontSize = 11, Foreground = muted, HorizontalAlignment = HorizontalAlignment.Right });
+            var header = new Grid { Height = 24, Margin = new Thickness(9, 0) };
+            header.Children.Add(new TextBlock { Text = title, FontSize = 11, FontWeight = FontWeight.Medium, Foreground = section });
+            if (first) header.Children.Add(new TextBlock { Text = "Esc", FontSize = 11, Foreground = section, HorizontalAlignment = HorizontalAlignment.Right });
             List.Children.Add(header);
         }
-        void Rule() => List.Children.Add(new Border { Background = SolidColorBrush.Parse("#19FFFFFF"), Height = 1, Margin = new Thickness(10, 4) });
+        void Rule() => List.Children.Add(new Border { Background = rule, Height = 1, Margin = new Thickness(6, 4) });
         void Item(BarAction action, string title, string geometry, bool enabled = true)
         {
             var key = keys.Hint(action);
-            var hint = new TextBlock { Text = key, FontSize = 11, Foreground = muted, TextTrimming = TextTrimming.CharacterEllipsis };
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("17,*,Auto"), ColumnSpacing = 10, Width = 180 };
-            var glyph = new Viewbox
+            var hint = new TextBlock { Text = key, FontSize = 11, Foreground = idleHint, TextTrimming = TextTrimming.CharacterEllipsis };
+            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("15,*,Auto"), ColumnSpacing = 9, Width = 184 };
+            var shape = new Shape
             {
-                Child = new Shape { Data = Geometry.Parse(geometry), Stroke = action == BarAction.Stop ? SolidColorBrush.Parse("#FF756F") : muted }
+                Width = 24, Height = 24,
+                Data = Geometry.Parse(geometry),
+                Stroke = action == BarAction.Stop ? red : idleGlyph,
+                StrokeThickness = 1.7,
+                StrokeLineCap = PenLineCap.Round,
+                StrokeJoin = PenLineJoin.Round
             };
+            var glyph = new Viewbox { Width = 15, Height = 15, Child = shape };
             grid.Children.Add(glyph);
             var name = new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis };
             Grid.SetColumn(name, 1);
@@ -53,7 +65,7 @@ internal sealed partial class QuickPalette : Window
             List.Children.Add(button);
             if (!enabled) return;
             int i = rows.Count;
-            rows.Add((action, button, hint, key));
+            rows.Add((action, button, hint, key, shape));
             button.Click += (_, _) => Accept(stepped && AtAnchor() ? index : i);
             button.PointerMoved += (_, _) =>
             {
@@ -127,8 +139,11 @@ internal sealed partial class QuickPalette : Window
         for (int j = 0; j < rows.Count; j++)
         {
             var row = rows[j];
-            row.Button.Classes.Set("current", j == i);
-            row.Hint.Text = j == i ? "↵" : row.Keys;
+            bool current = j == i;
+            row.Button.Classes.Set("current", current);
+            row.Hint.Text = current ? "↵" : row.Keys;
+            row.Hint.Foreground = current ? activeHint : idleHint;
+            if (row.Action != BarAction.Stop) row.Glyph.Stroke = current ? activeGlyph : idleGlyph;
         }
     }
 
@@ -154,10 +169,10 @@ internal sealed partial class QuickPalette : Window
         var area = screen.WorkingArea;
         var scale = OperatingSystem.IsMacOS() ? 1 : screen.Scaling;
         MaxHeight = area.Height / scale - 12;
-        List.Measure(new Size(Width - 16, double.PositiveInfinity));
-        var height = Math.Min(MaxHeight, List.DesiredSize.Height + 16);
+        List.Measure(new Size(Width - 12, double.PositiveInfinity));
+        var height = Math.Min(MaxHeight, List.DesiredSize.Height + 12);
         var current = rows[index].Button;
-        double center = 8 + List.Children.TakeWhile(c => c != current).Sum(c => c.DesiredSize.Height) + current.DesiredSize.Height / 2;
+        double center = 6 + List.Children.TakeWhile(c => c != current).Sum(c => c.DesiredSize.Height) + current.DesiredSize.Height / 2;
         int x = (int)(point.X - Width * scale / 2);
         int y = (int)(point.Y - Math.Min(center, height - 8) * scale);
         Position = new PixelPoint(Math.Clamp(x, area.X, Math.Max(area.X, area.Right - (int)Math.Ceiling(Width * scale))),

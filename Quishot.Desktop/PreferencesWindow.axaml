@@ -1,44 +1,52 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="Quishot.Desktop.PreferencesWindow" Title="Quishot Preferences" Width="412" Height="616"
+        x:Class="Quishot.Desktop.PreferencesWindow" Title="Quishot Preferences" Width="428" Height="694"
         WindowStartupLocation="CenterScreen" WindowDecorations="None" CanResize="False"
         Background="Transparent" TransparencyLevelHint="Transparent" Icon="/Assets/Quishot.ico"
-        Foreground="#F6F6F8" FontSize="13">
+        Foreground="#EEEEF1" FontSize="13">
   <Window.Styles>
     <StyleInclude Source="/PanelTheme.axaml"/>
-    <Style Selector="Border.rule"><Setter Property="Height" Value="1"/><Setter Property="Background" Value="#19FFFFFF"/></Style>
-    <Style Selector="TextBlock.hint">
-      <Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="#B9B9C2"/>
-      <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="40,0,1,6"/>
+    <Style Selector="Border.rule"><Setter Property="Height" Value="1"/><Setter Property="Background" Value="#1C1C1F"/></Style>
+    <Style Selector="TextBlock.rowTitle"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="Medium"/><Setter Property="Foreground" Value="#F3F3F5"/></Style>
+    <Style Selector="TextBlock.rowDesc">
+      <Setter Property="FontSize" Value="11.5"/><Setter Property="Foreground" Value="#A5A5AE"/>
+      <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="15"/><Setter Property="Margin" Value="0,2,0,0"/>
     </Style>
     <Style Selector="TextBlock.section">
-      <Setter Property="FontSize" Value="12"/><Setter Property="Foreground" Value="#CBCBD4"/>
-      <Setter Property="Height" Value="22"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="FontSize" Value="11.5"/><Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Foreground" Value="#898992"/><Setter Property="Margin" Value="4,12,0,6"/>
     </Style>
-    <Style Selector="ToggleButton"><Setter Property="Margin" Value="-5,0,0,0"/></Style>
-    <Style Selector="Button.tab"><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
+    <Style Selector="TextBlock.section.first"><Setter Property="Margin" Value="4,2,0,6"/></Style>
+    <Style Selector="Button.tab"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="MinHeight" Value="28"/><Setter Property="Height" Value="28"/></Style>
+    <Style Selector="Button.pill">
+      <Setter Property="Background" Value="#0C0C0E"/><Setter Property="BorderBrush" Value="#1C1C1F"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="MinHeight" Value="28"/><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="9,0"/>
+    </Style>
     <Style Selector="Button.binding">
-      <Setter Property="Background" Value="#19191C"/><Setter Property="FontSize" Value="12"/>
-      <Setter Property="Padding" Value="6,2"/><Setter Property="MinHeight" Value="23"/>
-      <Setter Property="Width" Value="150"/><Setter Property="Height" Value="23"/>
+      <Setter Property="Background" Value="#0C0C0E"/><Setter Property="BorderBrush" Value="#1C1C1F"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="FontSize" Value="11.5"/><Setter Property="Padding" Value="6,0"/>
+      <Setter Property="MinHeight" Value="24"/><Setter Property="Width" Value="146"/><Setter Property="Height" Value="24"/>
     </Style>
     <Style Selector="ComboBox">
-      <Setter Property="Width" Value="208"/><Setter Property="CornerRadius" Value="8"/>
-      <Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="#19191C"/>
-      <Setter Property="Padding" Value="10,4,32,4"/><Setter Property="FontSize" Value="12"/>
+      <Setter Property="Width" Value="200"/><Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="#1C1C1F"/>
+      <Setter Property="Background" Value="#0C0C0E"/><Setter Property="Foreground" Value="#EEEEF1"/>
+      <Setter Property="Padding" Value="9,4,28,4"/><Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="28"/>
     </Style>
   </Window.Styles>
-  <Border Classes="panel" Padding="19,13,19,0">
-    <Grid RowDefinitions="30,13,38,12,*,1,61">
-      <Grid ColumnDefinitions="95,Auto,27,*,Auto" Background="Transparent" PointerPressed="MoveDialog">
+  <Border Classes="panel" Padding="18,14,18,0">
+    <Grid RowDefinitions="30,12,36,8,*,1,56">
+      <Grid ColumnDefinitions="92,Auto,23,*,Auto" Background="Transparent" PointerPressed="MoveDialog">
         <Image Source="/Assets/wordmark.png" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" AutomationProperties.Name="Quishot"/>
-        <TextBlock Name="VersionLabel" Grid.Column="1" Margin="8,0,0,0" FontSize="12" Foreground="#B9B9C2" VerticalAlignment="Center"/>
-        <Border Grid.Column="2" Width="1" Height="16" Background="#19FFFFFF"/>
-        <TextBlock Grid.Column="3" Text="Preferences" Foreground="#CBCBD4" FontSize="14" FontWeight="Medium"/>
+        <TextBlock Name="VersionLabel" Grid.Column="1" Margin="8,0,0,0" FontSize="11.5" Foreground="#898992" VerticalAlignment="Center"/>
+        <Border Grid.Column="2" Width="1" Height="15" Background="#1C1C1F"/>
+        <TextBlock Grid.Column="3" Text="Preferences" Foreground="#A5A5AE" FontSize="13.5" FontWeight="SemiBold"/>
         <Button Grid.Column="4" Classes="glyph" Click="Done" AutomationProperties.Name="Close preferences">
           <Viewbox><Path Data="M6 6 L18 18 M6 18 L18 6"/></Viewbox>
         </Button>
       </Grid>
-      <Border Grid.Row="2" Background="#19191C" CornerRadius="12" Padding="3" BorderThickness="1" BorderBrush="#0EFFFFFF">
+      <Border Grid.Row="2" Background="#0A0A0C" CornerRadius="10" Padding="3" BorderThickness="1" BorderBrush="#1C1C1F">
         <Grid Name="Tabs" ColumnDefinitions="*,*,*">
           <Button Name="GeneralTab" Classes="tab" Content="General"/>
           <Button Name="CaptureTab" Grid.Column="1" Classes="tab" Content="Capture"/>
@@ -47,102 +55,175 @@
         </Grid>
       </Border>
       <Grid Grid.Row="4">
-        <ScrollViewer Name="General" VerticalScrollBarVisibility="Auto"><StackPanel>
-          <Grid ColumnDefinitions="*,Auto" Height="39">
-            <TextBlock Text="Save to"/>
-            <Button Name="FolderButton" Grid.Column="1" VerticalAlignment="Center" Click="ChooseFolder" AutomationProperties.Name="Change capture folder">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock Name="FolderName" MaxWidth="236" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#F6F6F8"/>
-                <Viewbox><Path Data="M2 8 V6 Q2 4 4 4 H9 L12 7 H20 Q22 7 22 9 V18 Q22 20 20 20 H4 Q2 20 2 18Z M2 10 H22"/></Viewbox>
+        <ScrollViewer Name="General" VerticalScrollBarVisibility="Auto" Padding="0,0,0,8"><StackPanel>
+          <TextBlock Classes="section first" Text="App"/>
+          <Border Classes="group"><StackPanel>
+            <Grid ColumnDefinitions="*,Auto" MinHeight="38" Margin="13,6,12,6">
+              <TextBlock Classes="rowTitle" Text="Save to"/>
+              <Button Name="FolderButton" Grid.Column="1" Classes="pill" VerticalAlignment="Center" Click="ChooseFolder" AutomationProperties.Name="Change capture folder">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <TextBlock Name="FolderName" MaxWidth="195" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="#EEEEF1"/>
+                  <Viewbox Width="14" Height="14"><Path Stroke="#B8BFCC" Data="M2 8 V6 Q2 4 4 4 H9 L12 7 H20 Q22 7 22 9 V18 Q22 20 20 20 H4 Q2 20 2 18Z M2 10 H22"/></Viewbox>
+                </StackPanel>
+              </Button>
+            </Grid>
+            <Border Classes="rule"/>
+            <ToggleButton Name="Startup" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Open at login">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Open at login"/>
+                <TextBlock Name="LoginHint" Classes="rowDesc" IsVisible="False"/>
               </StackPanel>
-            </Button>
-          </Grid>
-          <ToggleButton Name="Startup" Theme="{StaticResource CaptureSwitch}" AutomationProperties.Name="Open at login">
-            <TextBlock Text="Open at login"/>
-          </ToggleButton>
-          <TextBlock Name="LoginHint" Classes="hint" IsVisible="False"/>
-          <ToggleButton Name="AutomaticUpdates" Theme="{StaticResource CaptureSwitch}" Content="Check for updates automatically"
-                        ToolTip.Tip="Check GitHub daily. Nothing installs automatically."/>
-          <Border Classes="rule" Margin="0,3,0,3"/>
-          <ToggleButton Name="EditAfter" Theme="{StaticResource CaptureSwitch}" Content="Edit after capture"/>
-          <TextBlock Classes="hint" Text="Copy immediately, then open the editor."/>
-          <Border Classes="rule" Margin="0,0,0,3"/>
+            </ToggleButton>
+            <Border Classes="rule"/>
+            <ToggleButton Name="AutomaticUpdates" Theme="{StaticResource SettingsSwitch}"
+                          ToolTip.Tip="Check GitHub daily. Nothing installs automatically.">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Check for updates automatically"/>
+                <TextBlock Classes="rowDesc" Text="Check GitHub daily. Nothing installs automatically."/>
+              </StackPanel>
+            </ToggleButton>
+            <Border Classes="rule"/>
+            <ToggleButton Name="EditAfter" Theme="{StaticResource SettingsSwitch}">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Edit after capture"/>
+                <TextBlock Classes="rowDesc" Text="Copy immediately, then open the editor."/>
+              </StackPanel>
+            </ToggleButton>
+          </StackPanel></Border>
+
           <TextBlock Classes="section" Text="Recording"/>
-          <Grid Height="38" ColumnDefinitions="*,Auto">
-            <TextBlock Text="Microphone"/>
-            <ComboBox Name="Input" Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Microphone input">
-              <ComboBox.ItemTemplate>
-                <DataTemplate>
-                  <TextBlock Text="{ReflectionBinding Name}" MaxWidth="160" TextTrimming="CharacterEllipsis"/>
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-          </Grid>
-          <Grid ColumnDefinitions="*,Auto" Height="38">
-            <TextBlock Text="Video quality" VerticalAlignment="Center"/>
-            <Border Grid.Column="1" Background="#19191C" CornerRadius="10" Padding="3" BorderThickness="1" BorderBrush="#0EFFFFFF">
-              <StackPanel Name="Qualities" Orientation="Horizontal"/>
-            </Border>
-          </Grid>
-          <TextBlock Name="QualityHint" Classes="hint" Margin="0,3,0,6"/>
-          <ToggleButton Name="Demo" Theme="{StaticResource CaptureSwitch}" Content="Demo background"/>
-          <TextBlock Classes="hint" Text="Frame Window and App recordings on a soft gradient."/>
-          <ToggleButton Name="Smooth" Theme="{StaticResource CaptureSwitch}" Content="Smooth pointer"/>
-          <TextBlock Classes="hint" Text="Ease movement in the video, including clicks and drags."/>
-          <Grid Height="38" ColumnDefinitions="Auto,114,*" ColumnSpacing="8">
-            <TextBlock Text="Record shortcut"/>
-            <ComboBox Name="Target" Width="114" Padding="8,4,2,4" Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Recording target"/>
-            <ToggleButton Grid.Column="2" Name="Narrate" Theme="{StaticResource CaptureSwitch}" Content="Record narration"/>
-          </Grid>
+          <Border Classes="group"><StackPanel>
+            <Grid MinHeight="38" Margin="13,6,12,6" ColumnDefinitions="*,Auto">
+              <TextBlock Classes="rowTitle" Text="Microphone"/>
+              <ComboBox Name="Input" Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Microphone input">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{ReflectionBinding Name}" MaxWidth="160" TextTrimming="CharacterEllipsis"/>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+            <Border Classes="rule"/>
+            <StackPanel Margin="13,7,12,7">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock Classes="rowTitle" Text="Video quality"/>
+                <Border Grid.Column="1" VerticalAlignment="Center" Background="#0A0A0C" CornerRadius="8" Padding="2" BorderThickness="1" BorderBrush="#1C1C1F">
+                  <StackPanel Name="Qualities" Orientation="Horizontal"/>
+                </Border>
+              </Grid>
+              <TextBlock Name="QualityHint" Classes="rowDesc" Margin="0,5,0,0"/>
+            </StackPanel>
+            <Border Classes="rule"/>
+            <ToggleButton Name="Demo" Theme="{StaticResource SettingsSwitch}">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Demo background"/>
+                <TextBlock Classes="rowDesc" Text="Frame Window and App recordings on a soft backdrop."/>
+              </StackPanel>
+            </ToggleButton>
+            <Border Classes="rule"/>
+            <ToggleButton Name="Smooth" Theme="{StaticResource SettingsSwitch}">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Smooth pointer"/>
+                <TextBlock Classes="rowDesc" Text="Ease movement in the video, including clicks and drags."/>
+              </StackPanel>
+            </ToggleButton>
+            <Border Classes="rule"/>
+            <Grid MinHeight="40" Margin="13,6,12,6" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <TextBlock Classes="rowTitle" Text="Record shortcut"/>
+              <ComboBox Name="Target" Width="106" Padding="8,4,2,4" Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="Recording target"/>
+              <ToggleButton Grid.Column="2" Name="Narrate" Theme="{StaticResource CaptureSwitch}" Content="Mic" ToolTip.Tip="Record narration"/>
+            </Grid>
+          </StackPanel></Border>
         </StackPanel></ScrollViewer>
-        <StackPanel Name="CapturePage" IsVisible="False">
-          <TextBlock Classes="section" Text="Screenshots"/>
-          <ToggleButton Name="SaveImages" Theme="{StaticResource CaptureSwitch}" AutomationProperties.Name="Save screenshots">
-            <TextBlock Text="Save screenshots"/>
-          </ToggleButton>
-          <TextBlock Classes="hint" Text="Turn off to copy only. Recordings still save to disk."/>
-          <ToggleButton Name="Remember" Theme="{StaticResource CaptureSwitch}" AutomationProperties.Name="Remember last region">
-            <TextBlock Text="Remember last region"/>
-          </ToggleButton>
-          <TextBlock Classes="hint" Text="Repeat a region screenshot until you quit Quishot."/>
-          <ToggleButton Name="Privacy" Theme="{StaticResource CaptureSwitch}" Content="Privacy mode"/>
-          <TextBlock Classes="hint" Text="Review screenshots and text before saving or copying."/>
-          <Border Classes="rule" Margin="0,4"/>
+
+        <ScrollViewer Name="CapturePage" IsVisible="False" VerticalScrollBarVisibility="Auto" Padding="0,0,0,8"><StackPanel>
+          <TextBlock Classes="section first" Text="Screenshots"/>
+          <Border Classes="group"><StackPanel>
+            <ToggleButton Name="SaveImages" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Save screenshots">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Save screenshots"/>
+                <TextBlock Classes="rowDesc" Text="Turn off to copy only. Recordings still save to disk."/>
+              </StackPanel>
+            </ToggleButton>
+            <Border Classes="rule"/>
+            <ToggleButton Name="Remember" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Remember last region">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Remember last region"/>
+                <TextBlock Classes="rowDesc" Text="Repeat a region screenshot until you quit Quishot."/>
+              </StackPanel>
+            </ToggleButton>
+            <Border Classes="rule"/>
+            <ToggleButton Name="Privacy" Theme="{StaticResource SettingsSwitch}">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Privacy mode"/>
+                <TextBlock Classes="rowDesc" Text="Review screenshots and text before saving or copying."/>
+              </StackPanel>
+            </ToggleButton>
+          </StackPanel></Border>
+
           <TextBlock Classes="section" Text="Window and App"/>
-          <ToggleButton Name="Highlight" Theme="{StaticResource CaptureSwitch}" Content="Highlight windows"/>
-          <TextBlock Classes="hint" Text="Hover to select. In App, press Tab for the list. Turn off to open the list directly in App."/>
-          <Border Classes="rule" Margin="0,4"/>
+          <Border Classes="group"><StackPanel>
+            <ToggleButton Name="Highlight" Theme="{StaticResource SettingsSwitch}">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Highlight windows"/>
+                <TextBlock Classes="rowDesc" Text="Hover to select. In App, press Tab for the list. Turn off to open the list directly in App."/>
+              </StackPanel>
+            </ToggleButton>
+          </StackPanel></Border>
+
           <TextBlock Classes="section" Text="Agent export"/>
-          <ToggleButton Name="Video" Theme="{StaticResource CaptureSwitch}" AutomationProperties.Name="Include video in ZIP">
-            <TextBlock Text="Include video in ZIP"/>
-          </ToggleButton>
-          <TextBlock Classes="hint" Text="Turn off to share only marked frames and timestamps."/>
-        </StackPanel>
-        <Grid Name="ShortcutPage" IsVisible="False" RowDefinitions="*,38">
-          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel Name="Bindings" Spacing="1"/></ScrollViewer>
-          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBlock Name="KeyHint" FontSize="12" LineHeight="16" TextWrapping="Wrap" Foreground="#B9B9C2"/>
+          <Border Classes="group"><StackPanel>
+            <ToggleButton Name="Video" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Include video in ZIP">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Include video in ZIP"/>
+                <TextBlock Classes="rowDesc" Text="Turn off to share only marked frames and timestamps."/>
+              </StackPanel>
+            </ToggleButton>
+          </StackPanel></Border>
+        </StackPanel></ScrollViewer>
+
+        <Grid Name="ShortcutPage" IsVisible="False" RowDefinitions="*,36">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,2,0,4">
+            <Border Classes="group"><StackPanel Name="Bindings"/></Border>
+          </ScrollViewer>
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="4,0">
+            <TextBlock Name="KeyHint" FontSize="11.5" LineHeight="15" TextWrapping="Wrap" Foreground="#A5A5AE"/>
             <Button Name="Keyboard" Grid.Column="1" VerticalAlignment="Center" Classes="secondary" Content="Keyboard settings" FontSize="12" Click="KeyboardSettings"/>
           </Grid>
         </Grid>
-        <StackPanel Name="PermissionsPage" IsVisible="False" Spacing="10">
-          <TextBlock Classes="section" Text="Screen capture"/>
-          <Grid ColumnDefinitions="*,Auto"><TextBlock Name="ScreenStatus"/><Button Grid.Column="1" Classes="secondary" Click="ScreenSettings" Content="Open settings"/></Grid>
-          <TextBlock TextWrapping="Wrap" Foreground="#B9B9C2" Text="Required for screenshots, text selection and video. Reopen Quishot if macOS asks."/>
-          <Border Classes="rule" Margin="0,5"/>
-          <TextBlock Classes="section" Text="Microphone"/>
-          <Grid ColumnDefinitions="*,Auto"><TextBlock Name="MicStatus"/><Button Grid.Column="1" Classes="secondary" Click="MicSettings" Content="Open settings"/></Grid>
-          <TextBlock TextWrapping="Wrap" Foreground="#B9B9C2" Text="Optional. Quishot requests access when you first record with narration on."/>
+
+        <StackPanel Name="PermissionsPage" IsVisible="False">
+          <TextBlock Classes="section first" Text="Permissions"/>
+          <Border Classes="group"><StackPanel>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="13,10,12,10">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Screen capture"/>
+                <TextBlock Name="ScreenStatus" FontSize="12" Foreground="#41B692" Margin="0,2,0,0"/>
+                <TextBlock Classes="rowDesc" Text="Required for screenshots, text selection and video. Reopen Quishot if macOS asks."/>
+              </StackPanel>
+              <Button Grid.Column="1" VerticalAlignment="Center" Classes="secondary" Click="ScreenSettings" Content="Open settings"/>
+            </Grid>
+            <Border Classes="rule"/>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="13,10,12,10">
+              <StackPanel>
+                <TextBlock Classes="rowTitle" Text="Microphone"/>
+                <TextBlock Name="MicStatus" FontSize="12" Foreground="#A5A5AE" Margin="0,2,0,0"/>
+                <TextBlock Classes="rowDesc" Text="Optional. Quishot requests access when you first record with narration on."/>
+              </StackPanel>
+              <Button Grid.Column="1" VerticalAlignment="Center" Classes="secondary" Click="MicSettings" Content="Open settings"/>
+            </Grid>
+          </StackPanel></Border>
         </StackPanel>
-        <Border Name="ErrorBox" Background="#35272C" Padding="8" CornerRadius="8" IsVisible="False" VerticalAlignment="Bottom">
-          <TextBlock Name="Error" TextWrapping="Wrap" Foreground="#FFC3BE" FontSize="12"/>
+
+        <Border Name="ErrorBox" Background="#1F1113" BorderBrush="#45FF777A" BorderThickness="1" Padding="9" CornerRadius="8" IsVisible="False" VerticalAlignment="Bottom" Margin="0,0,0,8">
+          <TextBlock Name="Error" TextWrapping="Wrap" Foreground="#FF777A" FontSize="12"/>
         </Border>
       </Grid>
       <Border Grid.Row="5" Classes="rule"/>
       <Grid Grid.Row="6" ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
         <Button Content="Quit Quishot" Click="QuitApp"/>
-        <Button Grid.Column="1" HorizontalAlignment="Center" Name="UpdateButton" Content="Check for updates" FontSize="12" Foreground="#CABEFF" Click="CheckNow"/>
-        <Button Grid.Column="2" Width="80" Height="36" Classes="primary" Click="Done" Content="Done"/>
+        <Button Grid.Column="1" HorizontalAlignment="Center" Name="UpdateButton" Content="Check for updates" FontSize="12" Foreground="#DEDEE4" Click="CheckNow"/>
+        <Button Grid.Column="2" Width="78" Height="34" Classes="primary" Click="Done" Content="Done"/>
       </Grid>
     </Grid>
   </Border>

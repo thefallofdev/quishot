@@ -17,6 +17,9 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <AvaloniaResource Include="../assets/quishot-white.png" Link="Assets/wordmark.png" />
     <AvaloniaResource Include="../Quishot/Quishot.ico" Link="Assets/Quishot.ico" />
+    <AvaloniaResource Include="../assets/fonts/Inter-Regular.ttf" Link="Assets/Fonts/Inter-Regular.ttf" />
+    <AvaloniaResource Include="../assets/fonts/Inter-Medium.ttf" Link="Assets/Fonts/Inter-Medium.ttf" />
+    <AvaloniaResource Include="../assets/fonts/Inter-SemiBold.ttf" Link="Assets/Fonts/Inter-SemiBold.ttf" />
   </ItemGroup>
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <PackageReference Include="ScreenRecorderLib" Version="7.0.1" />

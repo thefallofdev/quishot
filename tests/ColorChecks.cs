@@ -43,12 +43,17 @@ internal static partial class Checks
         var screenshot = new Feedback("Screenshot copied", () => details = true, () => {}, () => copied = true, () => {}, () => {});
         await ShowPanel(screenshot);
         await Proof(screenshot, "option-b-screenshot");
+        var body = (Border)screenshot.Content;
+        Assert(body.Background is SolidColorBrush bg && bg.Color == Color.FromRgb(0, 0, 0) &&
+            body.BorderBrush is SolidColorBrush rim && rim.Color == Color.FromArgb(0x40, 255, 255, 255),
+            "Confirmation uses pure Black surface and crisp white floating outline");
         var actions = Descendants(screenshot).OfType<Button>().Where(b => b.Content is "Copy text" or "For agent").ToArray();
         Assert(actions.Length == 2 && actions.All(b => b.Background is SolidColorBrush fill &&
-            fill.Color == Color.FromRgb(65,65,70) && b.Foreground is SolidColorBrush text && text.Color.R > 235 &&
-            b.FontSize == 14 && b.FontWeight == FontWeights.Normal && b.Padding == new Thickness(11,0,11,3) &&
-            b.ActualHeight == 32 && b.TranslatePoint(new Point(b.ActualWidth, 0), screenshot).X <= screenshot.ActualWidth),
-            "Copy text and For agent use matching charcoal buttons");
+            fill.Color == Color.FromRgb(0, 0, 0) && b.BorderBrush is SolidColorBrush edge && edge.Color == Color.FromArgb(0x2E, 255, 255, 255) &&
+            b.Foreground is SolidColorBrush text && text.Color.R > 235 &&
+            b.FontSize == 12.5 && b.FontWeight == FontWeights.Medium && b.Padding == new Thickness(10, 0, 10, 0) &&
+            b.ActualHeight == 28 && b.TranslatePoint(new Point(b.ActualWidth, 0), screenshot).X <= screenshot.ActualWidth),
+            "Copy text and For agent use matching hairline Black popup buttons");
         Click(screenshot, "Copy text");
         Click(screenshot, "Copy the path");
         Assert(copied && details, "Both popup actions dispatch");

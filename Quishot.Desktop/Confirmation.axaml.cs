@@ -12,9 +12,9 @@ internal sealed partial class Confirmation : Window
         Check.IsVisible = shot || saved;
         if (shot || saved)
         {
-            Message.FontSize = 14;
-            Message.FontWeight = Avalonia.Media.FontWeight.Normal;
-            Message.Margin = new Thickness(6, 0, 4, 4);
+            Message.FontSize = 13;
+            Message.FontWeight = Avalonia.Media.FontWeight.Medium;
+            Message.Margin = new Thickness(9, 0, 6, 0);
         }
         Message.MaxWidth = saved ? 173 : shot ? 150 : 270;
         Edit.IsVisible = Pin.IsVisible = Text.IsVisible = shot;
@@ -40,7 +40,7 @@ internal sealed partial class Confirmation : Window
         var screen = Screens.ScreenFromPoint(NativeShell.CursorPosition()) ?? Screens.Primary!;
         var area = screen.WorkingArea;
         double scale = OperatingSystem.IsMacOS() ? 1 : screen.Scaling;
-        Width = Edit.IsVisible ? (Details.IsVisible ? 478 : 370) : Play.IsVisible ? 387 : Details.IsVisible ? 354 : 372;
+        Width = Edit.IsVisible ? (Details.IsVisible ? 472 : 368) : Play.IsVisible ? 380 : Details.IsVisible ? 348 : 364;
         Position = new PixelPoint(area.X + (area.Width - (int)(Width * scale)) / 2,
             area.Bottom - (int)((60 + 36) * scale));
         Show();

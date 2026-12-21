@@ -18,6 +18,13 @@ var temp = Directory.CreateTempSubdirectory("quishot-check-");
 try
 {
     var folder = temp.FullName;
+    Check(ThemeTokens.Bg == "#000000" && ThemeTokens.FloatLine == "#40FFFFFF" && ThemeTokens.Ice == "#DEDEE4" &&
+        ThemeTokens.Green == "#41B692" && ThemeTokens.Amber == "#EFBE79" && ThemeTokens.Red == "#FF777A" &&
+        ThemeTokens.PressMs < ThemeTokens.ReleaseMs && ThemeTokens.PanelMs <= 300,
+        "Shared Black theme tokens and Glide motion timings stay aligned");
+    Check(AnnotationColors.Swatches.Count == 4 && AnnotationColors.Restore("#6AA6FF") == "#6AA6FF" &&
+        AnnotationColors.Restore("#9270FF") == null,
+        "Annotation swatches include xenap blue and drop legacy purple");
     Check(default(RecordingQuality) == RecordingQuality.Standard &&
         RecordingQuality.Standard.Bitrate(1294, 974) == 5_041_424 &&
         RecordingQuality.High.Bitrate(1294, 974) == 10_082_848 &&

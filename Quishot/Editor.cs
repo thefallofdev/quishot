@@ -144,7 +144,7 @@ internal sealed class Markup : FrameworkElement
                 var foreground = Contrast.Luminance(((SolidColorBrush)m.Brush).Color) > .18 ? Ink : White;
                 dc.DrawEllipse(m.Brush, new Pen(m.Automatic ? foreground : White, line * .55), a, line * 5, line * 5);
                 var label = new FormattedText(m.Number.ToString(), System.Globalization.CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight, new Typeface("Segoe UI Bold"), line * 5.4,
+                    FlowDirection.LeftToRight, new Typeface(UI.UiFont, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), line * 5.4,
                     foreground, 1);
                 dc.DrawText(label, new Point(a.X - label.Width / 2, a.Y - label.Height / 2));
                 break;
@@ -204,7 +204,7 @@ internal sealed class Editor : PanelWindow
 
     public Editor(BitmapSource image, RectI area, bool privacy = false, bool textOnly = false, bool save = true, Settings? settings = null)
         : base("Edit screenshot", Math.Min(Math.Max(680, image.PixelWidth + 34), Math.Min(1120, area.Width * .8)),
-            Math.Min(Math.Max(320, image.PixelHeight + 120), Math.Min(820, area.Height * .79)), taskbar: true)
+            Math.Min(Math.Max(320, image.PixelHeight + 120), Math.Min(820, area.Height * .79)), ThemeTokens.RadiusPanel, taskbar: true)
     {
         Canvas = new Markup(image);
         var tools = Row();
@@ -232,7 +232,7 @@ internal sealed class Editor : PanelWindow
             tools.Children.Add(button);
         }
         Choose(privacy ? Tool.Cover : Tool.Arrow);
-        if (privacy) hint.Foreground = Accent;
+        if (privacy) hint.Foreground = Amber;
         var colors = Row();
         var dots = new List<Border>();
         var automatic = Button("Auto", "Choose a contrasting color for each annotation", null, 47);
@@ -249,7 +249,7 @@ internal sealed class Editor : PanelWindow
             }
             automatic.Background = brush == null ? Active : Brushes.Transparent;
             automatic.Foreground = brush == null ? White : Muted;
-            foreach (var dot in dots) dot.BorderBrush = dot == active ? White : Brushes.Transparent;
+            foreach (var dot in dots) dot.BorderBrush = dot == active ? Accent : Brushes.Transparent;
         }
         SelectColor(null, null, null, false);
         foreach (var hex in AnnotationColors.Swatches)
@@ -257,7 +257,7 @@ internal sealed class Editor : PanelWindow
             var brush = Color(hex);
             var dot = new Border { CornerRadius = new CornerRadius(9), Background = brush, Width = 17, Height = 17, BorderThickness = new Thickness(2) };
             dots.Add(dot);
-            colors.Children.Add(Button(dot, "Annotation color " + hex, () => SelectColor(brush, dot, hex), 31));
+            colors.Children.Add(Button(dot, "Annotation color " + hex, () => SelectColor(brush, dot, hex), 30));
             if (settings?.AnnotationColor == hex) SelectColor(brush, dot, hex, false);
         }
         var undo = IconButton("undo", "Undo   Ctrl + Z", Canvas.Undo);
@@ -271,24 +271,33 @@ internal sealed class Editor : PanelWindow
             redo.IsEnabled = Canvas.CanRedo;
         };
         Closed += (_, _) => reading?.Cancel();
-        var left = Row(Surface(tools), Gap(9), colors, Gap(9), new Border { Width = 1, Height = 17, Background = Hairline }, Gap(9), undo, redo);
+        var left = Row(Surface(tools), Gap(9), colors, Gap(9), new Border { Width = 1, Height = 16, Background = Hairline }, Gap(9), undo, redo);
         var cancel = Button("Cancel", privacy ? "Discard capture" : "Keep original", Close);
         var right = Row(cancel, Gap(9),
             Button(textOnly ? "Copy text" : save ? "Copy & save" : "Copy",
                 textOnly ? "Copy reviewed text   Enter" : save ? "Copy and save changes   Enter" : "Copy changes   Enter",
                 () => DialogResult = true, 111, true));
         var top = Opposite(left, right);
-        top.Margin = new Thickness(0, 0, 0, 14);
+        top.Margin = new Thickness(0, 0, 0, 12);
         DockPanel.SetDock(top, Dock.Top);
         var view = new Viewbox { Stretch = Stretch.Uniform, Child = Canvas, ClipToBounds = true };
-        copyText = Button(Row(Icon("text", 16), Gap(6), "Copy text".AsLabel()), "Copy text from this screenshot", CopyText);
+        var stage = new Border
+        {
+            CornerRadius = new CornerRadius(ThemeTokens.RadiusTile),
+            Background = SurfaceSunk,
+            BorderBrush = Hairline,
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(7),
+            Child = view
+        };
+        copyText = Button(Row(Icon("text", 15), Gap(6), "Copy text".AsLabel()), "Copy text from this screenshot", CopyText);
         copyText.Foreground = White;
-        var size = Label($"{image.PixelWidth} × {image.PixelHeight}", 12, Muted);
+        var size = Label($"{image.PixelWidth} × {image.PixelHeight}", 12, Muted, tabular: true);
         var footer = Opposite(hint, privacy ? size : Row(size, Gap(12),
             new Border { Width = 1, Height = 14, Background = Hairline }, Gap(7), copyText));
-        footer.Margin = new Thickness(2, 7, 0, -6);
+        footer.Margin = new Thickness(2, 7, 0, -5);
         DockPanel.SetDock(footer, Dock.Bottom);
-        Body.Child = new DockPanel { Margin = new Thickness(15), Children = { top, footer, Surface(view, 9, 7) } };
+        Body.Child = new DockPanel { Margin = new Thickness(14), Children = { top, footer, stage } };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape) Close();

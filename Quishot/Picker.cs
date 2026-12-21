@@ -52,10 +52,10 @@ internal sealed class Picker : Window
     private readonly bool highlight;
     private readonly PointI origin;
     private readonly IReadOnlyList<(Target Target, string Name)> windows = [];
-    private readonly System.Windows.Shapes.Path shade = new() { Fill = Color("#75090910") };
+    private readonly System.Windows.Shapes.Path shade = new() { Fill = Color(ThemeTokens.ScrimRegion) };
     private readonly Border outline = new() { BorderBrush = White, BorderThickness = new Thickness(1.5) };
-    private readonly Border edge = new() { BorderBrush = Color("#A5171426"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12) };
-    private readonly TextBlock hint = Label("", 13, White, true);
+    private readonly Border edge = new() { BorderBrush = Color(ThemeTokens.WindowEdge), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12) };
+    private readonly TextBlock hint = Label("", 12.5, White, bold: false, tabular: true);
     private readonly Border badge;
     private PointI? start;
     private Target? hovered;
@@ -81,16 +81,17 @@ internal sealed class Picker : Window
         highlight = PicksWindow && highlightWindows;
         Title = "Select " + scope;
         origin = desktop.Location;
+        hint.FontWeight = FontWeights.Medium;
         if (PicksWindow)
         {
             windows = candidates ?? VisibleWindows(scope);
             if (highlight)
             {
-                outline.BorderBrush = Color("#F2E8E2FF");
+                outline.BorderBrush = White;
                 outline.BorderThickness = new Thickness(2);
                 outline.CornerRadius = new CornerRadius(11);
-                outline.Background = Color("#11C5B6FF");
-                shade.Fill = Color("#850D0B18");
+                outline.Background = Color(ThemeTokens.WindowFill);
+                shade.Fill = Color(ThemeTokens.ScrimWindow);
             }
             else shade.Visibility = outline.Visibility = Visibility.Collapsed;
         }
@@ -104,15 +105,16 @@ internal sealed class Picker : Window
         var image = new Image { Source = Frozen, Stretch = Stretch.Fill };
         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
         // Keep the controls visible even when the window title needs ellipsis.
-        var shortcut = Label(scope == Scope.App ? "    ·    Tab for app list    ·    Esc to cancel" : "     ·     Esc to cancel", 13, White, true);
+        var shortcut = Label(scope == Scope.App ? "   ·   Tab for app list   ·   Esc to cancel" : "   ·   Esc to cancel", 12.5, Muted);
+        shortcut.FontWeight = FontWeights.Medium;
         DockPanel.SetDock(shortcut, Dock.Right);
         badge = new Border
         {
-            Background = Color("#F5242429"),
-            CornerRadius = new CornerRadius(9),
-            BorderBrush = Hairline,
+            Background = Color(ThemeTokens.HudBg),
+            CornerRadius = new CornerRadius(ThemeTokens.RadiusControl),
+            BorderBrush = FloatLine,
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(13, 7, 13, 7),
+            Padding = new Thickness(12, 6, 12, 6),
             Child = new DockPanel { Children = { shortcut, hint } },
             MaxWidth = 430
         };

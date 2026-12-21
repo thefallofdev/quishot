@@ -42,6 +42,7 @@ with tempfile.TemporaryDirectory(dir=artifacts) as stage:
     notices = (package / "Contents" / "Resources" if mac else package) / "Notices"
     notices.mkdir(parents=True)
     shutil.copyfile(root / "LICENSE", notices / "Quishot.txt")
+    shutil.copyfile(root / "assets" / "fonts" / "Inter-LICENSE.txt", notices / "Inter.txt")
     runtime = "microsoft.netcore.app.runtime." + rid
     version = next(d["version"].strip("[]").split(",")[0] for f in assets["project"]["frameworks"].values()
                    for d in f.get("downloadDependencies", []) if d["name"].lower() == runtime)

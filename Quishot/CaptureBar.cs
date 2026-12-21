@@ -8,7 +8,7 @@ internal sealed class CaptureBar : PanelWindow
     private readonly Button shot, movie, action, brief;
     private readonly Button[] choices = new Button[4];
     private readonly Switch edit, mic, backdrop, smoothing;
-    private readonly StackPanel review = Row(Icon("hide", 17, Accent), Gap(8), Label("Privacy mode", 13, Accent, true));
+    private readonly StackPanel review = Row(Icon("hide", 16, Amber), Gap(8), Label("Privacy mode", 13, Amber, true));
     private readonly StackPanel demoOptions;
     private readonly Button update;
     private ReleaseResult? release;
@@ -18,12 +18,12 @@ internal sealed class CaptureBar : PanelWindow
     public event Action<Scope, bool>? Requested;
     public event Action? OpenSettings, OpenFolder, CopyBrief;
 
-    public CaptureBar(Settings prefs) : base("Quishot", 414, 220, taskbar: true)
+    public CaptureBar(Settings prefs) : base("Quishot", 414, 220, ThemeTokens.RadiusPanel, taskbar: true)
     {
         this.prefs = prefs;
-        shot = Button(Row(Icon("camera"), Gap(7), "Screenshot".AsLabel()), "Screenshot", () => Mode(false), 116);
-        movie = Button(Row(Icon("video"), Gap(7), "Record".AsLabel()), "Record", () => Mode(true), 92);
-        var tabs = Surface(Row(shot, movie), 12);
+        shot = Button(Row(Icon("camera", 15), Gap(7), "Screenshot".AsLabel()), "Screenshot", () => Mode(false), 116);
+        movie = Button(Row(Icon("video", 15), Gap(7), "Record".AsLabel()), "Record", () => Mode(true), 92);
+        var tabs = Surface(Row(shot, movie), ThemeTokens.RadiusSegment);
         brief = IconButton("copy", "Copy last capture details for an agent", () => CopyBrief?.Invoke());
         var utilities = Row(brief, IconButton("folder", "Open captures", () => OpenFolder?.Invoke()),
             IconButton("settings", "Settings and shortcuts", () => OpenSettings?.Invoke()),
@@ -37,6 +37,7 @@ internal sealed class CaptureBar : PanelWindow
             var items = new StackPanel { Children = { picture, label } };
             var choice = Button(items, scope.ToString(), () => Select(scope), 90);
             choice.Height = 78;
+            choice.Resources["ButtonRadius"] = new CornerRadius(ThemeTokens.RadiusTile);
             if (scope != Scope.Region) scopes.Children.Add(Gap(8));
             scopes.Children.Add(choice);
             choices[(int)scope] = choice;
@@ -107,8 +108,8 @@ internal sealed class CaptureBar : PanelWindow
             var choice = choices[i];
             bool selected = i == (int)Current;
             choice.Foreground = selected ? White : Muted;
-            choice.Background = selected ? Color("#1EBAA6FF") : Brushes.Transparent;
-            choice.BorderBrush = selected ? Color("#66C1B1FF") : Brushes.Transparent;
+            choice.Background = selected ? SelectedTile : Brushes.Transparent;
+            choice.BorderBrush = selected ? SelectedTileBorder : Brushes.Transparent;
             var drawing = (ScopeDrawing)((StackPanel)choice.Content).Children[0];
             drawing.Selected = selected;
             drawing.InvalidateVisual();
@@ -118,7 +119,7 @@ internal sealed class CaptureBar : PanelWindow
         action.ToolTip = recording ? $"Start or stop   {prefs.Keys[Command.Record]}" : $"Capture {Current.ToString().ToLowerInvariant()}   Enter";
         backdrop.IsEnabled = Current is Scope.Window or Scope.App;
         backdrop.Opacity = backdrop.IsEnabled ? 1 : .46;
-        backdrop.ToolTip = backdrop.IsEnabled ? "Frame this window on a soft gradient" : "Choose Window or App to add a background";
+        backdrop.ToolTip = backdrop.IsEnabled ? "Frame this window on a soft backdrop" : "Choose Window or App to add a background";
         brief.ToolTip = $"Copy details for an agent   {prefs.Keys[Command.Brief]}";
     }
 
@@ -149,7 +150,7 @@ internal sealed class CaptureBar : PanelWindow
         shot.Background = video ? Brushes.Transparent : Active;
         movie.Background = video ? Active : Brushes.Transparent;
         mic.Visibility = video ? Visibility.Visible : Visibility.Collapsed;
-        action.Content = Row(Label(video ? "Record" : "Capture", 13, Ink, true), Gap(13), Icon("return", 16, Color("#66666D")));
+        action.Content = Row(Label(video ? "Record" : "Capture", 13, Ink, true), Gap(13), Icon("return", 15, ReturnOnIce));
         Refresh();
     }
 }
@@ -159,7 +160,7 @@ internal static class InlineText
     public static TextBlock AsLabel(this string text) => new() { Text = text, VerticalAlignment = VerticalAlignment.Center };
 }
 
-// Matching illustrations keep each target distinguishable at a glance.
+// Monochrome illustrations keep each target distinguishable without decorative color.
 internal sealed class ScopeDrawing : FrameworkElement
 {
     private readonly Scope scope;
@@ -167,9 +168,12 @@ internal sealed class ScopeDrawing : FrameworkElement
     public ScopeDrawing(Scope scope) { this.scope = scope; Width = 54; Height = 36; }
     protected override void OnRender(DrawingContext c)
     {
-        var edge = Selected ? Accent : Color("#CBCBD3");
+        var edge = Selected ? White : ScopeIdle;
+        var edgeColor = ((SolidColorBrush)edge).Color;
         var outline = new Pen(edge, 1.5) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
-        var surface = new LinearGradientBrush(((SolidColorBrush)edge).Color with { A = 95 }, ((SolidColorBrush)edge).Color with { A = 17 }, 80);
+        var surface = new LinearGradientBrush(
+            edgeColor with { A = (byte)(Selected ? 42 : 22) },
+            edgeColor with { A = (byte)(Selected ? 8 : 4) }, 80);
         switch (scope)
         {
             case Scope.Region:
@@ -177,12 +181,12 @@ internal sealed class ScopeDrawing : FrameworkElement
                 dashes.DashStyle = new DashStyle(new double[] { 2.35, 2.35 }, 0);
                 dashes.DashCap = PenLineCap.Round;
                 c.DrawRoundedRectangle(surface, dashes, new Rect(6, 3, 39, 27), 4, 4);
-                c.DrawGeometry(Selected ? White : edge, new Pen(Color("#35323E"), 1.5) { LineJoin = PenLineJoin.Round },
+                c.DrawGeometry(Selected ? Brushes.White : edge, new Pen(Bg, 1.5) { LineJoin = PenLineJoin.Round },
                     Geometry.Parse("M33,15 L49,24 42,26 46,32 42,35 38,28 33,33 Z"));
                 break;
             case Scope.Window:
-                c.DrawRoundedRectangle(surface, new Pen(Color("#888892"), 1.4), new Rect(6, 3, 32, 23), 4, 4);
-                c.DrawRoundedRectangle(Color("#35353B"), outline, new Rect(15, 9, 34, 24), 4, 4);
+                c.DrawRoundedRectangle(surface, new Pen(ScopeBack, 1.35), new Rect(6, 3, 32, 23), 4, 4);
+                c.DrawRoundedRectangle(Color("#0B0B0D"), outline, new Rect(15, 9, 34, 24), 4, 4);
                 c.DrawRoundedRectangle(surface, null, new Rect(16, 10, 32, 22), 3, 3);
                 c.DrawLine(new Pen(edge, 1), new Point(15, 16.5), new Point(49, 16.5));
                 for (int i = 0; i < 3; i++) c.DrawEllipse(edge, null, new Point(20 + i * 4, 13), 1, 1);
@@ -195,7 +199,7 @@ internal sealed class ScopeDrawing : FrameworkElement
                 c.DrawRoundedRectangle(surface, outline, new Rect(6, 3, 42, 25), 4, 4);
                 c.DrawLine(outline, new Point(27, 28), new Point(27, 33));
                 c.DrawLine(outline, new Point(19, 33), new Point(35, 33));
-                c.DrawGeometry(Color(Selected ? "#55B3A0FF" : "#35FFFFFF"), null,
+                c.DrawGeometry(Color(Selected ? "#38DEDEE4" : "#1AFFFFFF"), null,
                     Geometry.Parse("M7 22 Q19 12 29 18 Q40 23 47 13 V24 Q47 27 44 27 H10 Q7 27 7 24 Z"));
                 break;
         }
