@@ -11,7 +11,7 @@ internal sealed class QuickMenu : PanelWindow
 {
     private readonly List<Choice> choices;
     private readonly StackPanel list = new() { Margin = new Thickness(5) };
-    private readonly List<(Border Row, int Index)> visible = [];
+    private readonly List<(Border Row, int Index, FrameworkElement ReturnIcon, System.Windows.Shapes.Path? IconPath, TextBlock Caption)> visible = [];
     private PointI anchor;
     private int scroll, first;
     private bool pinned = true;
@@ -164,16 +164,18 @@ internal sealed class QuickMenu : PanelWindow
                 text.Children.Add(sub);
             }
             var icon = Icon(choice.Icon, 15, choice.Icon == "stop" ? Coral : ScopeIdle);
+            var iconPath = choice.Icon != "stop" && icon is Viewbox vb && vb.Child is Canvas canvas && canvas.Children[0] is System.Windows.Shapes.Path p ? p : null;
+            var returnIcon = Icon("return", 14, Accent);
             var row = new Border
             {
                 Height = apps ? AppRowHeight : rowHeight,
                 CornerRadius = new CornerRadius(ThemeTokens.RadiusRow),
                 Padding = new Thickness(9, 0, 9, 0),
-                Child = Opposite(Row(icon, Gap(9), text), Icon("return", 14, Accent))
+                Child = Opposite(Row(icon, Gap(9), text), returnIcon)
             };
             System.Windows.Automation.AutomationProperties.SetName(row, choice.Title);
             list.Children.Add(row);
-            visible.Add((row, i));
+            visible.Add((row, i, returnIcon, iconPath, caption));
         }
         Paint();
     }
@@ -190,24 +192,20 @@ internal sealed class QuickMenu : PanelWindow
 
     private void Paint()
     {
-        foreach (var (row, i) in visible)
+        foreach (var (row, i, returnIcon, iconPath, caption) in visible)
         {
             bool current = i == Index;
             row.Background = current ? MenuSelected : Brushes.Transparent;
-            var grid = (Grid)row.Child;
-            grid.Children[1].Opacity = current ? 1 : 0;
-            var left = (StackPanel)grid.Children[0];
-            if (choices[i].Icon != "stop" && left.Children[0] is Viewbox vb && vb.Child is Canvas canvas && canvas.Children[0] is System.Windows.Shapes.Path p)
-                p.Stroke = current ? White : ScopeIdle;
-            if (left.Children[2] is StackPanel stack && stack.Children[0] is TextBlock title)
-                title.Foreground = current ? White : Text;
+            returnIcon.Opacity = current ? 1 : 0;
+            if (iconPath != null) iconPath.Stroke = current ? White : ScopeIdle;
+            caption.Foreground = current ? White : Text;
         }
         if (apps) ((TextBlock)((Grid)list.Children[0]).Children[0]).Text = $"{heading}     {Index + 1} / {choices.Count}";
     }
 
     private bool Hover(Point point)
     {
-        foreach (var (row, index) in visible)
+        foreach (var (row, index, _, _, _) in visible)
         {
             var pos = list.TranslatePoint(point, row);
             if (pos.X < 0 || pos.X >= row.ActualWidth || pos.Y < 0 || pos.Y >= row.ActualHeight) continue;

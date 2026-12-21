@@ -113,12 +113,17 @@ internal sealed partial class PreferencesWindow : Window
         EditAfter.IsChecked = prefs.EditAfter;
         Privacy.IsChecked = prefs.Privacy;
         Highlight.IsChecked = prefs.Highlight;
-        EditAfter.IsEnabled = !prefs.Privacy;
+        void ApplyPrivacy(bool enabled)
+        {
+            EditAfter.IsEnabled = !enabled;
+            EditAfterDesc.Text = enabled ? "Privacy mode requires review before copying." : "Copy immediately, then open the editor.";
+        }
+        ApplyPrivacy(prefs.Privacy);
         EditAfter.IsCheckedChanged += (_, _) => { prefs.EditAfter = EditAfter.IsChecked == true; Save(); };
         Privacy.IsCheckedChanged += (_, _) =>
         {
             prefs.Privacy = Privacy.IsChecked == true;
-            EditAfter.IsEnabled = !prefs.Privacy;
+            ApplyPrivacy(prefs.Privacy);
             Save();
         };
         Highlight.IsCheckedChanged += (_, _) => { prefs.Highlight = Highlight.IsChecked == true; Save(); };

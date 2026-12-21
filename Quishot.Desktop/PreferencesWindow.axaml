@@ -75,7 +75,7 @@
               </StackPanel>
             </ToggleButton>
             <Border Classes="rule"/>
-            <ToggleButton Name="AutomaticUpdates" Theme="{StaticResource SettingsSwitch}"
+            <ToggleButton Name="AutomaticUpdates" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Check for updates automatically"
                           ToolTip.Tip="Check GitHub daily. Nothing installs automatically.">
               <StackPanel>
                 <TextBlock Classes="rowTitle" Text="Check for updates automatically"/>
@@ -83,10 +83,10 @@
               </StackPanel>
             </ToggleButton>
             <Border Classes="rule"/>
-            <ToggleButton Name="EditAfter" Theme="{StaticResource SettingsSwitch}">
+            <ToggleButton Name="EditAfter" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Edit after capture">
               <StackPanel>
                 <TextBlock Classes="rowTitle" Text="Edit after capture"/>
-                <TextBlock Classes="rowDesc" Text="Copy immediately, then open the editor."/>
+                <TextBlock Name="EditAfterDesc" Classes="rowDesc" Text="Copy immediately, then open the editor."/>
               </StackPanel>
             </ToggleButton>
           </StackPanel></Border>
@@ -114,14 +114,14 @@
               <TextBlock Name="QualityHint" Classes="rowDesc" Margin="0,5,0,0"/>
             </StackPanel>
             <Border Classes="rule"/>
-            <ToggleButton Name="Demo" Theme="{StaticResource SettingsSwitch}">
+            <ToggleButton Name="Demo" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Demo background">
               <StackPanel>
                 <TextBlock Classes="rowTitle" Text="Demo background"/>
                 <TextBlock Classes="rowDesc" Text="Frame Window and App recordings on a soft backdrop."/>
               </StackPanel>
             </ToggleButton>
             <Border Classes="rule"/>
-            <ToggleButton Name="Smooth" Theme="{StaticResource SettingsSwitch}">
+            <ToggleButton Name="Smooth" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Smooth pointer">
               <StackPanel>
                 <TextBlock Classes="rowTitle" Text="Smooth pointer"/>
                 <TextBlock Classes="rowDesc" Text="Ease movement in the video, including clicks and drags."/>
@@ -153,7 +153,7 @@
               </StackPanel>
             </ToggleButton>
             <Border Classes="rule"/>
-            <ToggleButton Name="Privacy" Theme="{StaticResource SettingsSwitch}">
+            <ToggleButton Name="Privacy" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Privacy mode">
               <StackPanel>
                 <TextBlock Classes="rowTitle" Text="Privacy mode"/>
                 <TextBlock Classes="rowDesc" Text="Review screenshots and text before saving or copying."/>
@@ -163,7 +163,7 @@
 
           <TextBlock Classes="section" Text="Window and App"/>
           <Border Classes="group"><StackPanel>
-            <ToggleButton Name="Highlight" Theme="{StaticResource SettingsSwitch}">
+            <ToggleButton Name="Highlight" Theme="{StaticResource SettingsSwitch}" AutomationProperties.Name="Highlight windows">
               <StackPanel>
                 <TextBlock Classes="rowTitle" Text="Highlight windows"/>
                 <TextBlock Classes="rowDesc" Text="Hover to select. In App, press Tab for the list. Turn off to open the list directly in App."/>

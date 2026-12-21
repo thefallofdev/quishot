@@ -92,17 +92,18 @@ internal static partial class Checks
             "-movflags", "+faststart", mp4Path
         }) ffmpeg.ArgumentList.Add(arg);
 
-        using var proc = Process.Start(ffmpeg) ?? throw new InvalidOperationException("Failed to launch ffmpeg");
-        var stderrTask = proc.StandardError.ReadToEndAsync();
-        var buffer = new byte[DemoW * DemoH * 4];
-        var rtb = new RenderTargetBitmap(DemoW, DemoH, 96, 96, PixelFormats.Pbgra32);
-
-        bool boxStarted = false, boxFinished = false;
-        bool arrowStarted = false, arrowFinished = false;
-        BitmapSource? cachedEditorFrame = null;
-
+        Process? proc = null;
         try
         {
+            proc = Process.Start(ffmpeg) ?? throw new InvalidOperationException("Failed to launch ffmpeg");
+            var stderrTask = proc.StandardError.ReadToEndAsync();
+            var buffer = new byte[DemoW * DemoH * 4];
+            var rtb = new RenderTargetBitmap(DemoW, DemoH, 96, 96, PixelFormats.Pbgra32);
+
+            bool boxStarted = false, boxFinished = false;
+            bool arrowStarted = false, arrowFinished = false;
+            BitmapSource? cachedEditorFrame = null;
+
             for (int f = 0; f < DemoFrames; f++)
             {
                 double t = f / (double)DemoFps;
@@ -189,16 +190,16 @@ internal static partial class Checks
                 rtb.CopyPixels(buffer, DemoW * 4, 0);
                 await proc.StandardInput.BaseStream.WriteAsync(buffer);
             }
+            proc.StandardInput.Close();
+            await proc.WaitForExitAsync();
+            var err = await stderrTask;
+            if (proc.ExitCode != 0) throw new InvalidOperationException($"ffmpeg mp4 encode failed ({proc.ExitCode}):\n{err}");
         }
         finally
         {
             edit.Close();
-            proc.StandardInput.Close();
+            proc?.Dispose();
         }
-
-        await proc.WaitForExitAsync();
-        var err = await stderrTask;
-        if (proc.ExitCode != 0) throw new InvalidOperationException($"ffmpeg mp4 encode failed ({proc.ExitCode}):\n{err}");
         Console.WriteLine($"OK  {mp4Path} ({new FileInfo(mp4Path).Length:N0} bytes)");
 
         // Encode 960x540 @ 15fps animated WebP directly from the 1080p master MP4.

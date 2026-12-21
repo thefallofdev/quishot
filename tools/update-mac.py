@@ -17,6 +17,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -94,12 +95,33 @@ def github_headers(token: str | None = None, accept: str = "application/vnd.gith
     return headers
 
 
+class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Enforce HTTPS on redirects and drop Authorization when crossing hosts."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.startswith("https://"):
+            raise UpdateError(f"Refusing non-HTTPS redirect URL: {newurl}")
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is None:
+            return None
+        old_host = urllib.parse.urlparse(req.full_url).netloc.lower()
+        new_host = urllib.parse.urlparse(newurl).netloc.lower()
+        if old_host != new_host:
+            for hdrs in (redirected.headers, redirected.unredirected_hdrs):
+                for key in [k for k in hdrs if k.lower() == "authorization"]:
+                    del hdrs[key]
+        return redirected
+
+
+_HTTP_OPENER = urllib.request.build_opener(SafeRedirectHandler())
+
+
 def http_get_json(url: str, token: str | None = None):
     if not url.startswith("https://"):
         raise UpdateError(f"Refusing non-HTTPS URL: {url}")
     request = urllib.request.Request(url, headers=github_headers(token))
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with _HTTP_OPENER.open(request, timeout=30) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace").strip()
@@ -113,7 +135,7 @@ def http_download(url: str, dest: Path, token: str | None = None, accept: str = 
         raise UpdateError(f"Refusing non-HTTPS download URL: {url}")
     request = urllib.request.Request(url, headers=github_headers(token, accept=accept))
     try:
-        with urllib.request.urlopen(request, timeout=120) as response, dest.open("wb") as out:
+        with _HTTP_OPENER.open(request, timeout=120) as response, dest.open("wb") as out:
             shutil.copyfileobj(response, out, length=1024 * 1024)
     except urllib.error.HTTPError as exc:
         raise UpdateError(f"Download failed ({exc.code}) for {url}: {exc.reason}") from exc
@@ -292,6 +314,11 @@ def prepare_local_zip(zip_path: Path, manifest_override: Path | None, work_dir: 
         names = {Path(name).name for name in zf.namelist()}
     if ARCHIVE_NAME in names and MANIFEST_NAME in names:
         archive, manifest = safe_unpack_artifact_envelope(resolved, work_dir / "envelope")
+        if manifest_override is not None:
+            override = manifest_override.expanduser().resolve()
+            if not override.is_file():
+                raise UpdateError(f"Manifest not found: {override}")
+            manifest = override
         return archive, manifest, f"local artifact {resolved.name}"
 
     manifest = manifest_override.expanduser().resolve() if manifest_override else resolved.with_name(MANIFEST_NAME)
@@ -345,6 +372,8 @@ def default_install_dest() -> Path:
 
 
 def quit_running_app() -> None:
+    if subprocess.run(["pgrep", "-x", EXECUTABLE_NAME], capture_output=True).returncode != 0:
+        return
     subprocess.run(
         ["osascript", "-e", f'tell application id "{BUNDLE_ID}" to quit'],
         capture_output=True,
@@ -443,7 +472,7 @@ def install_app_bundle(
                 before_swap()
             staged_app.rename(dest_app)
         except Exception:
-            if moved_existing and backup.exists() and not dest_app.exists():
+            if moved_existing and (backup.exists() or backup.is_symlink()) and not (dest_app.exists() or dest_app.is_symlink()):
                 backup.rename(dest_app)
             raise
     return info
@@ -606,6 +635,26 @@ def run_self_test() -> None:
         except UpdateError as exc:
             assert "second copy" in str(exc)
 
+        # 10. Redirect handler strips Authorization across hosts and blocks HTTP downgrades
+        handler = SafeRedirectHandler()
+        orig_req = urllib.request.Request(
+            "https://api.github.com/repos/thefallofdev/quishot/actions/artifacts/1/zip",
+            headers=github_headers("secret-token"),
+        )
+        same_host = handler.redirect_request(
+            orig_req, None, 302, "Found", {}, "https://api.github.com/other"
+        )
+        assert same_host is not None and same_host.get_header("Authorization") == "Bearer secret-token"
+        cross_host = handler.redirect_request(
+            orig_req, None, 302, "Found", {}, "https://objects.githubusercontent.com/file.zip"
+        )
+        assert cross_host is not None and cross_host.get_header("Authorization") is None
+        try:
+            handler.redirect_request(orig_req, None, 302, "Found", {}, "http://objects.githubusercontent.com/file.zip")
+            raise AssertionError("Expected non-HTTPS redirect refusal")
+        except UpdateError as exc:
+            assert "non-HTTPS" in str(exc)
+
     print("update-mac.py self-test PASS")
 
 
@@ -735,12 +784,13 @@ def main(argv: list[str] | None = None) -> int:
     version = info.get("CFBundleShortVersionString", "unknown")
     print(f"Installed Quishot {version} at {dest}.")
 
-    other_copy = (Path.home() / "Applications" / APP_NAME) if dest.parent == Path("/Applications") else (Path("/Applications") / APP_NAME)
-    if other_copy.resolve() != dest.resolve() and (other_copy.exists() or other_copy.is_symlink()):
-        print(
-            f"\nWarning: another copy of Quishot still exists at {other_copy}.\n"
-            "Remove the extra copy so Spotlight and macOS Screen Recording permissions point to the same app."
-        )
+    dest_resolved = dest.resolve()
+    for other_copy in (Path("/Applications") / APP_NAME, Path.home() / "Applications" / APP_NAME):
+        if other_copy.resolve() != dest_resolved and (other_copy.exists() or other_copy.is_symlink()):
+            print(
+                f"\nWarning: another copy of Quishot still exists at {other_copy}.\n"
+                "Remove the extra copy so Spotlight and macOS Screen Recording permissions point to the same app."
+            )
 
     if args.reset_screen_recording:
         subprocess.run(["tccutil", "reset", "ScreenCapture", BUNDLE_ID], check=False)

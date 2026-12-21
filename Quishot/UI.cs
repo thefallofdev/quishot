@@ -129,12 +129,17 @@ internal static class UI
 
         void Press(double to, int ms)
         {
-            if (!SystemParameters.ClientAreaAnimation || button.IsKeyboardFocused || scale.ScaleX == to) return;
+            if (scale.ScaleX == to) return;
+            if (to < 1 && (!SystemParameters.ClientAreaAnimation || button.IsKeyboardFocused)) return;
+            var from = scale.ScaleX;
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            scale.ScaleX = scale.ScaleY = to;
+            if (!SystemParameters.ClientAreaAnimation) return;
             var duration = TimeSpan.FromMilliseconds(ms);
             var motion = new DoubleAnimationUsingKeyFrames { Duration = duration, FillBehavior = FillBehavior.Stop };
-            motion.KeyFrames.Add(new DiscreteDoubleKeyFrame(scale.ScaleX, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+            motion.KeyFrames.Add(new DiscreteDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             motion.KeyFrames.Add(new SplineDoubleKeyFrame(to, KeyTime.FromTimeSpan(duration), new KeySpline(.23, 1, .32, 1)));
-            scale.ScaleX = scale.ScaleY = to;
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, motion);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, motion);
         }
